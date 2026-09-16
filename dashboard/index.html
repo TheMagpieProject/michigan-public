@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Michigan Public — Audience &amp; Revenue Intelligence (Concept Demo)</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+/* ============================================================
+   Brand palette derived from the Michigan Public header logo
+   (sampled from mp-homepage-header.png): the wordmark runs a
+   green -> blue -> purple gradient.
+     green  #46D228   blue #0A6EF0   purple #645AFA
+   Used as ACCENT ONLY - chart highlights, active tab indicator,
+   primary buttons. Page stays white / neutral, BI-tool feel.
+   ============================================================ */
+:root{
+  --mp-green:#46D228;
+  --mp-green-d:#2FA81B;
+  --mp-blue:#0A6EF0;
+  --mp-purple:#645AFA;
+  --mp-teal:#1E9BC8;
+
+  --grad: linear-gradient(90deg, var(--mp-green) 0%, var(--mp-blue) 55%, var(--mp-purple) 100%);
+
+  --ink:#101418;
+  --ink-2:#39424c;
+  --ink-3:#6b7682;
+  --ink-4:#97a1ac;
+  --line:#e4e8ed;
+  --line-2:#eef1f4;
+  --bg:#ffffff;
+  --bg-2:#f7f9fb;
+  --bg-3:#fbfcfd;
+  --ok:#1a8f52;
+  --bad:#c0392b;
+
+  --r:10px;
+  --shadow:0 1px 2px rgba(16,20,24,.05), 0 1px 3px rgba(16,20,24,.04);
+  --shadow-2:0 2px 6px rgba(16,20,24,.07), 0 8px 24px rgba(16,20,24,.05);
+  --f: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+  --fnum: "SF Mono", ui-monospace, "Roboto Mono", Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--f);
+  color:var(--ink);
+  background:var(--bg);
+  -webkit-font-smoothing:antialiased;
+  font-size:14px;
+  line-height:1.45;
+  padding-bottom:54px;
+}
+.wrap{max-width:1360px;margin:0 auto;padding:0 28px}
+
+/* ---------- header ---------- */
+header.app{
+  border-bottom:1px solid var(--line);
+  background:var(--bg);
+  position:sticky; top:0; z-index:40;
+}
+header.app::before{content:"";display:block;height:3px;background:var(--grad)}
+.hdr-top{display:flex;align-items:center;gap:18px;padding:16px 0 14px}
+.logo{height:38px;width:auto;display:block}
+.logo-fallback{
+  font-weight:800;font-size:20px;letter-spacing:-.4px;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hdr-label{
+  font-size:12.5px;color:var(--ink-3);border-left:1px solid var(--line);
+  padding-left:18px;letter-spacing:.01em;
+}
+.hdr-label b{color:var(--ink-2);font-weight:600}
+.demo-pill{
+  margin-left:auto;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--mp-purple);background:#f2f1ff;border:1px solid #e0defd;
+  padding:5px 10px;border-radius:999px;white-space:nowrap;
+}
+
+/* ---------- KPI strip ---------- */
+.kpistrip{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid var(--line-2)}
+.kpistrip .hk{
+  padding:16px 26px 16px 0;border-right:1px solid var(--line-2);
+  display:flex;align-items:flex-start;gap:20px;
+}
+.kpistrip .hk:first-child{padding-left:0}
+.kpistrip .hk:not(:first-child){padding-left:26px}
+.kpistrip .hk:last-child{border-right:0}
+.hk-lab{font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);display:flex;align-items:center;gap:6px}
+.hk-val{font-size:30px;font-weight:700;letter-spacing:-.9px;line-height:1.1;margin-top:3px;font-variant-numeric:tabular-nums}
+.hk-sub{font-size:11.5px;color:var(--ink-4);margin-top:2px}
+.hk-spark{margin-left:auto;padding-top:14px}
+
+/* ---------- filter bar ---------- */
+.filters{
+  border-top:1px solid var(--line);background:var(--bg-3);
+}
+.filters-in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:11px 0}
+.fgroup{display:flex;align-items:center;gap:7px}
+.fgroup label{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-4)}
+select,input[type=date]{
+  font-family:var(--f);font-size:13px;color:var(--ink);background:#fff;
+  border:1px solid var(--line);border-radius:7px;padding:5px 8px;outline:none;
+}
+select:focus,input[type=date]:focus{border-color:var(--mp-blue);box-shadow:0 0 0 3px rgba(10,110,240,.1)}
+.fdiv{width:1px;height:20px;background:var(--line)}
+.chkgroup{display:flex;gap:12px;align-items:center}
+.chk{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--ink-2);cursor:pointer;user-select:none}
+.chk input{accent-color:var(--mp-blue);margin:0}
+.btn-reset{
+  margin-left:auto;font-family:var(--f);font-size:12.5px;border:1px solid var(--line);
+  background:#fff;color:var(--ink-2);border-radius:7px;padding:5px 11px;cursor:pointer;
+}
+.btn-reset:hover{border-color:var(--ink-4)}
+.ctx-note{font-size:11.5px;color:var(--ink-4);font-style:italic}
+
+/* ---------- tabs ---------- */
+nav.tabs{border-top:1px solid var(--line-2);display:flex;gap:2px}
+nav.tabs button{
+  font-family:var(--f);font-size:14px;font-weight:600;color:var(--ink-3);
+  background:none;border:0;border-bottom:3px solid transparent;
+  padding:13px 18px;cursor:pointer;letter-spacing:-.1px;
+}
+nav.tabs button:hover{color:var(--ink)}
+nav.tabs button.on{color:var(--ink);border-bottom-color:transparent;position:relative}
+nav.tabs button.on::after{
+  content:"";position:absolute;left:10px;right:10px;bottom:-3px;height:3px;background:var(--grad);border-radius:2px;
+}
+
+/* ---------- sub tabs ---------- */
+.subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 22px}
+.subtabs button{
+  font-family:var(--f);font-size:13px;font-weight:600;color:var(--ink-3);
+  background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;
+}
+.subtabs button:hover{border-color:var(--ink-4);color:var(--ink)}
+.subtabs button.on{color:#fff;border-color:transparent;background:var(--mp-blue);
+  background-image:linear-gradient(90deg,var(--mp-blue),var(--mp-purple));}
+
+/* ---------- layout primitives ---------- */
+main{padding-top:26px}
+.sec{margin:0 0 34px}
+.sec-h{display:flex;align-items:baseline;gap:12px;margin:0 0 4px}
+h2.sec-t{font-size:17px;font-weight:700;letter-spacing:-.3px;margin:0}
+h3.sub-t{font-size:14px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--ink-3);margin:0 0 12px;
+  display:flex;align-items:center;gap:10px}
+h3.sub-t::after{content:"";flex:1;height:1px;background:var(--line-2)}
+.sec-d{font-size:12.5px;color:var(--ink-4);margin:0 0 16px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g5{grid-template-columns:repeat(5,1fr)}
+@media(max-width:1100px){.g4,.g5{grid-template-columns:repeat(3,1fr)}.g3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:780px){.g2,.g3,.g4,.g5{grid-template-columns:1fr}}
+/* Below ~980px the sticky header (logo + 3 KPIs + filters + tabs) would eat
+   the whole viewport and leave no room for the dashboard itself. Compact the
+   KPI strip and release the header from sticky rather than stacking it. */
+@media(max-width:980px){
+  header.app{position:static}
+  .kpistrip{grid-template-columns:repeat(3,1fr)}
+  .kpistrip .hk{padding-top:11px;padding-bottom:11px;gap:0}
+  .hk-spark{display:none}
+  .hk-val{font-size:22px;letter-spacing:-.6px}
+  .hk-sub{display:none}
+  .hdr-label{display:none}
+  .filters-in{padding:9px 0}
+  nav.tabs button{padding:11px 13px;font-size:13px}
+}
+@media(max-width:600px){
+  .kpistrip{grid-template-columns:1fr}
+  .kpistrip .hk{border-right:0;border-bottom:1px solid var(--line-2);padding-left:0!important}
+  .hk-sub{display:block}
+  nav.tabs{overflow-x:auto}
+}
+
+/* ---------- cards ---------- */
+.card{
+  background:#fff;border:1px solid var(--line);border-radius:var(--r);
+  padding:15px 16px 13px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+}
+.card.hero{padding:19px 20px 16px}
+.card.hero::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--grad)}
+.card.muted{background:var(--bg-3);box-shadow:none}
+.card.tbd{border-style:dashed;background:var(--bg-3);box-shadow:none;color:var(--ink-4)}
+.k-lab{font-size:11.5px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;display:flex;align-items:center;gap:6px;min-height:17px}
+.card.hero .k-lab{font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+.k-val{font-size:23px;font-weight:700;letter-spacing:-.6px;margin-top:5px;font-variant-numeric:tabular-nums;line-height:1.15}
+.card.hero .k-val{font-size:32px;letter-spacing:-1px}
+.card.muted .k-val{font-size:19px;font-weight:600;color:var(--ink-2)}
+.k-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:6px}
+.k-delta{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.k-delta.up{color:var(--ok)} .k-delta.dn{color:var(--bad)} .k-delta.flat{color:var(--ink-4)}
+.k-delta span{font-weight:500;color:var(--ink-4);margin-left:3px}
+.k-note{font-size:11.5px;color:var(--ink-4);margin-top:5px}
+.tag{
+  font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  padding:2px 6px;border-radius:4px;background:var(--bg-2);color:var(--ink-4);border:1px solid var(--line);
+}
+.tag.p1{background:#eefaf0;color:#1a8f52;border-color:#cdeeda}
+.tag.p2{background:var(--bg-2);color:var(--ink-4)}
+.tag.nonkpi{background:#fff7ec;color:#9a6512;border-color:#f3e2c8}
+
+/* ---------- info icon ---------- */
+.i{
+  width:14px;height:14px;border-radius:50%;border:1px solid var(--ink-4);color:var(--ink-4);
+  font-size:9.5px;font-weight:700;line-height:12px;text-align:center;cursor:help;
+  display:inline-block;flex:0 0 auto;font-style:normal;font-family:var(--f);position:relative;
+  background:#fff;
+}
+.i:hover{border-color:var(--mp-blue);color:var(--mp-blue)}
+.i::after{
+  content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);
+  width:240px;background:#16202b;color:#fff;font-size:11.5px;font-weight:400;line-height:1.45;
+  letter-spacing:0;text-align:left;padding:9px 11px;border-radius:7px;
+  opacity:0;visibility:hidden;transition:opacity .12s;pointer-events:none;z-index:60;
+  box-shadow:0 6px 22px rgba(0,0,0,.18);
+}
+.i::before{
+  content:"";position:absolute;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);
+  border:5px solid transparent;border-top-color:#16202b;opacity:0;visibility:hidden;transition:opacity .12s;z-index:61;
+}
+.i:hover::after,.i:hover::before,.i.open::after,.i.open::before{opacity:1;visibility:visible}
+.i.right::after{left:auto;right:-6px;transform:none}
+
+/* ---------- funnel ---------- */
+.funnel{display:flex;flex-direction:column;gap:7px;padding:4px 0 2px}
+.fn-row{display:grid;grid-template-columns:120px 1fr 190px;align-items:center;gap:16px}
+.fn-name{font-size:12.5px;font-weight:600;color:var(--ink-2);display:flex;align-items:center;gap:6px;justify-content:flex-end;text-align:right}
+.fn-track{height:42px;display:flex;align-items:center}
+.fn-bar{
+  height:100%;border-radius:6px;display:flex;align-items:center;justify-content:flex-end;
+  padding-right:12px;color:#fff;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;
+  min-width:78px;transition:width .3s cubic-bezier(.4,0,.2,1);
+}
+.fn-bar.tbd{
+  background:repeating-linear-gradient(45deg,#f4f6f8,#f4f6f8 6px,#eaeef2 6px,#eaeef2 12px);
+  border:1px dashed var(--ink-4);color:var(--ink-4);font-weight:600;font-size:12.5px;
+}
+.fn-meta{font-size:11.5px;color:var(--ink-4);line-height:1.35}
+.fn-meta b{color:var(--ink-2);font-weight:600}
+@media(max-width:780px){.fn-row{grid-template-columns:90px 1fr}.fn-meta{display:none}}
+
+/* ---------- chart boxes ---------- */
+.chartbox{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px 18px 12px;box-shadow:var(--shadow)}
+.chartbox h4{margin:0 0 2px;font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:7px}
+.chartbox .cb-d{font-size:11.5px;color:var(--ink-4);margin:0 0 12px}
+.cwrap{position:relative;height:250px}
+.cwrap.sm{height:210px}
+.cwrap.lg{height:300px}
+
+/* ---------- tables ---------- */
+table.detail{width:100%;border-collapse:collapse;font-size:13px}
+table.detail th{
+  text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--ink-4);padding:0 10px 8px;border-bottom:1px solid var(--line);
+}
+table.detail th.r,table.detail td.r{text-align:right;font-variant-numeric:tabular-nums}
+table.detail td{padding:9px 10px;border-bottom:1px solid var(--line-2);color:var(--ink-2)}
+table.detail tr:last-child td{border-bottom:0}
+table.detail td.name{color:var(--ink);font-weight:600}
+table.detail td.spark{width:96px;padding-right:0}
+
+/* ---------- expander ---------- */
+details.more{border:1px solid var(--line);border-radius:var(--r);background:var(--bg-3);padding:0;margin-top:4px}
+details.more>summary{
+  cursor:pointer;list-style:none;padding:13px 16px;font-size:13px;font-weight:600;color:var(--ink-2);
+  display:flex;align-items:center;gap:9px;
+}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"▸";color:var(--ink-4);font-size:11px;transition:transform .15s}
+details.more[open]>summary::before{transform:rotate(90deg)}
+details.more>summary .cnt{margin-left:auto;font-size:11px;font-weight:500;color:var(--ink-4)}
+.more-body{padding:4px 16px 16px}
+
+/* ---------- coming soon ---------- */
+.soon-hero{
+  border:1px dashed var(--line);border-radius:var(--r);background:var(--bg-3);
+  padding:38px 34px;text-align:center;margin-bottom:22px;
+}
+.soon-hero h2{margin:0 0 8px;font-size:21px;letter-spacing:-.4px}
+.soon-hero p{margin:0 auto;max-width:620px;color:var(--ink-3);font-size:13.5px}
+.soon-badge{
+  display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--mp-purple);background:#f2f1ff;border:1px solid #e0defd;padding:4px 10px;border-radius:999px;margin-bottom:14px;
+}
+.tbd-val{font-size:23px;font-weight:700;color:var(--ink-4);margin-top:5px;letter-spacing:-.4px}
+.tbd-ph{height:28px;margin-top:8px;border-radius:5px;
+  background:repeating-linear-gradient(45deg,#f4f6f8,#f4f6f8 6px,#eaeef2 6px,#eaeef2 12px)}
+
+/* ---------- footer ---------- */
+footer.app{
+  position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);
+  backdrop-filter:blur(6px);border-top:1px solid var(--line);z-index:50;
+}
+footer.app .wrap{display:flex;align-items:center;gap:12px;padding-top:9px;padding-bottom:9px;font-size:11.5px;color:var(--ink-3)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--mp-green);flex:0 0 auto}
+footer.app b{color:var(--ink-2);font-weight:600}
+footer.app .right{margin-left:auto;color:var(--ink-4)}
+</style>
+</head>
+<body>
+
+<header class="app">
+  <div class="wrap">
+    <div class="hdr-top">
+      <!-- Michigan Public wordmark, hotlinked from the station's own CDN.
+           Falls back to a gradient text wordmark if the image can't load offline. -->
+      <img class="logo" alt="Michigan Public"
+           src="https://npr-brightspot.s3.amazonaws.com/a6/b7/b9517b9443259c15867f61671134/mp-homepage-header.png"
+           onerror="this.outerHTML='<div class=\'logo-fallback\'>Michigan&nbsp;Public</div>'">
+      <div class="hdr-label">Audience &amp; Revenue Intelligence <b>— Concept Demo</b></div>
+      <div class="demo-pill">Synthetic data</div>
+    </div>
+
+    <div class="kpistrip" id="kpistrip"></div>
+  </div>
+
+  <div class="filters">
+    <div class="wrap">
+      <div class="filters-in" id="filters"></div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <nav class="tabs" id="tabs"></nav>
+  </div>
+</header>
+
+<main class="wrap" id="main"></main>
+
+<footer class="app">
+  <div class="wrap">
+    <span class="dot"></span>
+    <span><b>Demo data — for concept review only.</b> Not connected to live systems.</span>
+    <span class="right">Structure &amp; metric definitions reflect the Michigan Public / Mulder Media KPI framework · v0.1</span>
+  </div>
+</footer>
+
+<script>
+"use strict";
+/* ==================================================================
+   MICHIGAN PUBLIC — AUDIENCE & REVENUE INTELLIGENCE (CONCEPT DEMO)
+   ------------------------------------------------------------------
+   Everything below is synthetic. No network calls beyond the Chart.js
+   CDN and the hotlinked logo. Numbers are generated deterministically
+   from a seeded PRNG so the same filters always yield the same result
+   (important for a live demo: nothing shifts between clicks).
+
+   Eventual real sources are noted per metric in `source:` fields and
+   in comments, so this file can double as a light technical spec:
+     GA4 .................. web + app behavioural
+     Triton Webcast ....... live stream + on-demand audio
+     NPR BigQuery / Podtrac podcast & newscast downloads
+     Nielsen Audio ........ terrestrial broadcast CUME
+     Allegiance ........... donors, gifts, sustainers, revenue
+     Mailchimp / CC ....... newsletter sends, opens, clicks, subs
+     Meta / TikTok / YT ... social reach + engagement
+     Eventbrite ........... event contacts (feeds Known Audience)
+   ================================================================== */
+
+/* ---------------- deterministic PRNG ---------------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hashSeed(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+
+/* ---------------- calendar ---------------- */
+const DAYS = 760;                       // trailing ~25 months: 12mo window + prior-year comparison
+const TODAY = new Date(); TODAY.setHours(0,0,0,0);
+const DATES = (()=>{const a=new Array(DAYS);for(let i=0;i<DAYS;i++){const d=new Date(TODAY);d.setDate(d.getDate()-(DAYS-1-i));a[i]=d;}return a;})();
+const ISO = d => d.toISOString().slice(0,10);
+const IDX_OF = {}; DATES.forEach((d,i)=>IDX_OF[ISO(d)]=i);
+
+/* ---------------- aggregation modes ----------------
+   sum   : additive events (sessions, downloads, opens, dollars)
+   reach : de-duplicated people. Sub-linear in window length — a year
+           of daily reach is NOT 365x a day of it. Modelled as
+           mean(daily) * (1 + 3.2*log10(days)).
+   point : a stock, not a flow (subscribers, sustainer count) — read
+           at the last day of the window.
+------------------------------------------------------ */
+const reachMult = d => 1 + 3.2*Math.log10(Math.max(d,1));
+
+/* ---------------- series definitions ----------------
+   `t12` is the intended trailing-12-month aggregate. After shape
+   generation each series is normalised so its trailing-365-day
+   aggregate lands exactly on t12 — that keeps the demo's default
+   view on numbers that were chosen, not stumbled into.
+------------------------------------------------------ */
+const S = {
+  /* ---- BROADCAST (Nielsen Audio) ---- */
+  broadcastCume:      {t12: 486000,    agg:'reach', g: .021, wk:[.70,1.08,1.10,1.10,1.09,1.06,.74], sea:.05},
+  broadcastLoyal:     {t12: 268000,    agg:'reach', g: .012, wk:[.70,1.08,1.10,1.10,1.09,1.06,.74], sea:.05},
+  broadcastSessions:  {t12: 41200000,  agg:'sum',   g: .015, wk:[.62,1.14,1.16,1.16,1.14,1.06,.68], sea:.06},
+
+  /* ---- AUDIO: live (Triton) ---- */
+  liveUsers:          {t12: 118000,    agg:'reach', g: .075, wk:[.78,1.10,1.11,1.10,1.08,1.04,.76], sea:.07},
+  liveSessions:       {t12: 4900000,   agg:'sum',   g: .082, wk:[.76,1.12,1.13,1.12,1.10,1.04,.74], sea:.07},
+
+  /* ---- AUDIO: on-demand (NPR BigQuery / Podtrac / Triton) ---- */
+  podcastUsers:       {t12: 74000,     agg:'reach', g: .19,  wk:[.82,1.14,1.09,1.06,1.05,1.00,.82], sea:.06},
+  podcastDownloads:   {t12: 3400000,   agg:'sum',   g: .23,  wk:[.80,1.18,1.11,1.06,1.04,.98,.80],  sea:.07},
+  /* NOTE: in the org's current KPI docs, Podcast and Newscast are tracked as a
+     single combined "Podcast/Newscast Listeners" + "Downloads per User" pair.
+     Splitting them here is ASPIRATIONAL — it's a recommendation this demo is
+     making, not a report of something measured separately today. */
+  newscastUsers:      {t12: 49000,     agg:'reach', g: .14,  wk:[.66,1.20,1.19,1.18,1.16,1.03,.62], sea:.09},
+  newscastDownloads:  {t12: 5100000,   agg:'sum',   g: .16,  wk:[.62,1.24,1.22,1.20,1.17,1.00,.58], sea:.10},
+  audioStoryUsers:    {t12: 27500,     agg:'reach', g: .27,  wk:[.84,1.10,1.10,1.08,1.06,1.00,.84], sea:.05},
+  audioStoryPlays:    {t12: 780000,    agg:'sum',   g: .31,  wk:[.82,1.12,1.11,1.09,1.07,1.00,.82], sea:.05},
+
+  /* ---- WEB (GA4) ---- */
+  webUsers:           {t12: 2150000,   agg:'reach', g: .085, wk:[.80,1.13,1.12,1.10,1.08,.98,.79],  sea:.11},
+  webLoyalUsers:      {t12: 172000,    agg:'reach', g: .055, wk:[.86,1.09,1.08,1.07,1.06,.99,.85],  sea:.09},
+  webSessions:        {t12: 12400000,  agg:'sum',   g: .091, wk:[.79,1.14,1.13,1.11,1.09,.97,.78],  sea:.12},
+  webPageviews:       {t12: 23500000,  agg:'sum',   g: .086, wk:[.79,1.14,1.13,1.11,1.09,.97,.78],  sea:.12},
+  webDurationSec:     {t12: 1550000000,agg:'sum',   g: .03,  wk:[.80,1.13,1.12,1.10,1.08,.98,.79],  sea:.08},
+
+  /* ---- APP (GA4 / Firebase) ---- */
+  appUsers:           {t12: 64000,     agg:'reach', g: .12,  wk:[.88,1.08,1.08,1.07,1.06,1.00,.85], sea:.06},
+  appLoyalUsers:      {t12: 24500,     agg:'reach', g: .10,  wk:[.90,1.06,1.06,1.06,1.05,1.00,.88], sea:.05},
+  appSessions:        {t12: 4600000,   agg:'sum',   g: .13,  wk:[.86,1.10,1.10,1.09,1.07,1.00,.83], sea:.06},
+
+  /* ---- NEWSLETTER (Mailchimp / Constant Contact) ---- */
+  nlSubscribers:      {t12: 82000,     agg:'point', g: .16,  wk:[1,1,1,1,1,1,1],                    sea:.02},
+  nlSends:            {t12: 22300000,  agg:'sum',   g: .17,  wk:[.42,1.28,1.24,1.26,1.24,1.14,.44], sea:.03},
+  nlOpens:            {t12: 9600000,   agg:'sum',   g: .19,  wk:[.42,1.29,1.25,1.26,1.24,1.13,.43], sea:.04},
+  nlClicks:           {t12: 410000,    agg:'sum',   g: .22,  wk:[.44,1.28,1.24,1.25,1.23,1.13,.45], sea:.05},
+
+  /* ---- SOCIAL (Meta / TikTok / YouTube APIs) ---- */
+  socialReach:        {t12: 6900000,   agg:'sum',   g: .06,  wk:[.92,1.06,1.06,1.05,1.05,1.00,.90], sea:.10},
+  socialEngagements:  {t12: 2350000,   agg:'sum',   g: .09,  wk:[.92,1.06,1.06,1.05,1.05,1.00,.90], sea:.11},
+  socialPosts:        {t12: 11000,     agg:'sum',   g: .02,  wk:[.55,1.22,1.22,1.20,1.20,1.06,.55], sea:.02},
+
+  /* ---- KNOWN AUDIENCE (Allegiance + Mailchimp + Eventbrite, de-duped) ---- */
+  knownAudience:      {t12: 196000,    agg:'point', g: .14,  wk:[1,1,1,1,1,1,1],                    sea:.02},
+
+  /* ---- MEMBERSHIP: people (Allegiance) ---- */
+  donors:             {t12: 34800,     agg:'reach', g: .048, wk:[.78,1.12,1.10,1.09,1.08,1.05,.78], sea:.04, drive:3.2},
+  sustainers:         {t12: 19400,     agg:'point', g: .093, wk:[1,1,1,1,1,1,1],                    sea:.02, drive:1.05},
+  newDonors:          {t12: 7900,      agg:'reach', g: .066, wk:[.78,1.12,1.10,1.09,1.08,1.05,.78], sea:.05, drive:5.0},
+  majorDonors:        {t12: 310,       agg:'reach', g: .04,  wk:[.85,1.08,1.08,1.06,1.05,1.02,.86], sea:.06, drive:1.4},
+  secondYearDonors:   {t12: 2640,      agg:'reach', g: .052, wk:[.80,1.10,1.09,1.08,1.07,1.04,.80], sea:.04, drive:2.6},
+  recapturedDonors:   {t12: 1850,      agg:'reach', g: .071, wk:[.80,1.10,1.09,1.08,1.07,1.04,.80], sea:.04, drive:4.2},
+  vehicleDonations:   {t12: 640,       agg:'sum',   g: .03,  wk:[.70,1.14,1.12,1.12,1.10,1.10,.72], sea:.16, drive:1.2},
+  newSustainers:      {t12: 5100,      agg:'sum',   g: .11,  wk:[.80,1.10,1.09,1.08,1.07,1.05,.81], sea:.04, drive:4.4},
+  donationFormViews:  {t12: 143000,    agg:'sum',   g: .07,  wk:[.82,1.10,1.09,1.08,1.07,1.03,.81], sea:.05, drive:4.6},
+  donationFormStarts: {t12: 9580,      agg:'sum',   g: .09,  wk:[.82,1.10,1.09,1.08,1.07,1.03,.81], sea:.05, drive:4.6},
+  gifts:              {t12: 44400,     agg:'sum',   g: .05,  wk:[.78,1.12,1.10,1.09,1.08,1.05,.78], sea:.04, drive:3.4},
+
+  /* ---- MEMBERSHIP: revenue by budget / fund line (Allegiance) ---- */
+  revSustainers:      {t12: 2920000,   agg:'sum',   g: .105, wk:[.80,1.10,1.09,1.09,1.08,1.05,.79], sea:.02, drive:1.35},
+  revMajorGifts:      {t12: 1150000,   agg:'sum',   g: .062, wk:[.72,1.14,1.13,1.12,1.10,1.02,.77], sea:.22, drive:1.6},
+  revOnAir:           {t12: 760000,    agg:'sum',   g: .028, wk:[.78,1.12,1.10,1.09,1.08,1.05,.78], sea:.05, drive:9.5},
+  revDigital:         {t12: 540000,    agg:'sum',   g: .135, wk:[.80,1.11,1.10,1.09,1.08,1.04,.78], sea:.06, drive:4.1},
+  revDirectMail:      {t12: 380000,    agg:'sum',   g:-.015, wk:[.55,1.22,1.20,1.18,1.14,1.16,.55], sea:.24, drive:1.8},
+  revVehicle:         {t12: 195000,    agg:'sum',   g: .024, wk:[.70,1.14,1.12,1.12,1.10,1.10,.72], sea:.16, drive:1.2},
+  revNewsletters:     {t12: 135000,    agg:'sum',   g: .21,  wk:[.60,1.24,1.18,1.18,1.14,1.10,.56], sea:.05, drive:3.6},
+
+  /* ---- MEMBERSHIP: sustainer flow components (Allegiance) ---- */
+  sustNew:            {t12: 5100,      agg:'sum',   g: .11,  wk:[1,1,1,1,1,1,1], sea:.04, drive:4.4},
+  sustUpgrade:        {t12: 1420,      agg:'sum',   g: .09,  wk:[1,1,1,1,1,1,1], sea:.04, drive:2.1},
+  sustDowngrade:      {t12: 540,       agg:'sum',   g: .04,  wk:[1,1,1,1,1,1,1], sea:.03, drive:1.0},
+  sustCancel:         {t12: 1780,      agg:'sum',   g: .03,  wk:[1,1,1,1,1,1,1], sea:.05, drive:1.0},
+  sustBadAccount:     {t12: 1490,      agg:'sum',   g: .02,  wk:[1,1,1,1,1,1,1], sea:.04, drive:1.0},
+};
+
+/* Fund-drive windows — public radio on-air drives. Roughly March and
+   late-Sept/early-Oct, the shape every membership director will look for. */
+function driveFactor(d){
+  const m=d.getMonth(), day=d.getDate();
+  if(m===2 && day>=8  && day<=17) return 1;           // March drive
+  if(m===8 && day>=28)            return 1;           // late Sept
+  if(m===9 && day<=7)             return 1;           // into early Oct
+  if(m===2 && day>=5  && day<=20) return .35;         // shoulder
+  if((m===8 && day>=25)||(m===9 && day<=10)) return .35;
+  return 0;
+}
+
+/* ---- generate + normalise ---- */
+const DATA = {};
+for(const key in S){
+  const c = S[key], rnd = mulberry32(hashSeed(key));
+  const arr = new Float64Array(DAYS);
+  let drift = 0;
+  for(let i=0;i<DAYS;i++){
+    const d = DATES[i];
+    const yrsFromEnd = (i-(DAYS-1))/365;
+    let v = Math.pow(1+c.g, yrsFromEnd);                       // compounding growth trend
+    v *= c.wk[d.getDay()];                                      // day-of-week shape
+    v *= 1 + c.sea*Math.sin((d.getMonth()+d.getDate()/30)/12*2*Math.PI + 1.9);  // annual seasonality
+    drift = drift*.86 + (rnd()-.5)*.09;                         // autocorrelated noise (news cycle)
+    v *= 1 + drift;
+    v *= 1 + (rnd()-.5)*.07;                                    // day-level jitter
+    if(c.drive) v *= 1 + (c.drive-1)*driveFactor(d);            // fund-drive spike
+    arr[i] = Math.max(v, .02);
+  }
+  // normalise so the trailing 365 days aggregate exactly to t12
+  const tail = arr.slice(DAYS-365);
+  let cur;
+  if(c.agg==='sum')        cur = tail.reduce((a,b)=>a+b,0);
+  else if(c.agg==='reach') cur = (tail.reduce((a,b)=>a+b,0)/365) * reachMult(365);
+  else                     cur = arr[DAYS-1];
+  const k = c.t12/cur;
+  for(let i=0;i<DAYS;i++) arr[i]*=k;
+  DATA[key]=arr;
+}
+
+/* ---------------- filter state ---------------- */
+const GEO = {
+  all:       {label:'All regions',            m:1.00},
+  statewide: {label:'Statewide (outstate)',   m:0.23},
+  detroit:   {label:'Detroit metro',          m:0.31},
+  annarbor:  {label:'Ann Arbor / Ypsilanti',  m:0.22},
+  grrapids:  {label:'Grand Rapids',           m:0.11},
+  lansing:   {label:'Lansing',                m:0.08},
+  traverse:  {label:'Traverse City',          m:0.05},
+};
+const DEVICE   = {all:{label:'All devices',m:1},mobile:{label:'Mobile',m:.63},desktop:{label:'Desktop',m:.28},tablet:{label:'Tablet',m:.06},speaker:{label:'Smart speaker',m:.03}};
+const CONTENT  = {all:{label:'All content',m:1},news:{label:'News',m:.41},politics:{label:'Politics & government',m:.19},env:{label:'Environment & climate',m:.16},arts:{label:'Arts & culture',m:.14},health:{label:'Health',m:.10}};
+const LOYALTY  = {all:{label:'All stages',m:1},exposed:{label:'Exposed',m:1},loyal:{label:'Loyal',m:.118},known:{label:'Known',m:.062},donor:{label:'Donor',m:.011},sustainer:{label:'Sustainer',m:.006}};
+const DONORSTAT= {all:{label:'All donors',m:1},sustainer:{label:'Sustainers only',m:.557},onetime:{label:'One-time only',m:.443},lapsed:{label:'Lapsed (13–24mo)',m:.214}};
+const CHANNEL  = {
+  all:{label:'All channels'},
+  revSustainers:{label:'Sustainers'}, revMajorGifts:{label:'Major Gifts'}, revOnAir:{label:'On-Air'},
+  revDigital:{label:'Digital'}, revDirectMail:{label:'Direct Mail'}, revVehicle:{label:'Vehicle Donations'},
+  revNewsletters:{label:'Newsletters'},
+};
+const RANGES = {d30:{label:'Last 30 days',n:30},d90:{label:'Last 3 months',n:91},d365:{label:'Last 12 months',n:365},custom:{label:'Custom…',n:null}};
+
+const F = {
+  range:'d365', from:ISO(DATES[DAYS-365]), to:ISO(DATES[DAYS-1]),
+  geo:'all', device:'all', content:'all', loyalty:'all',
+  donorStat:'all', channel:'all', interval:'month',
+  exMajor:false, exVehicle:false,
+  tab:'leadership', sub:'overview',
+};
+
+function window_(){
+  if(F.range==='custom'){
+    let a=IDX_OF[F.from], b=IDX_OF[F.to];
+    if(a===undefined) a=DAYS-365; if(b===undefined) b=DAYS-1;
+    if(a>b){const t=a;a=b;b=t;}
+    return {a,b,n:b-a+1};
+  }
+  const n=RANGES[F.range].n; return {a:DAYS-n,b:DAYS-1,n};
+}
+function prevWindow(){const w=window_();const n=w.n;return {a:Math.max(0,w.a-n),b:Math.max(0,w.a-1),n};}
+function yoyWindow(){const w=window_();return {a:Math.max(0,w.a-365),b:Math.max(0,w.b-365),n:w.n};}
+
+/* ---------------- aggregation ---------------- */
+function raw(key,w){
+  const arr=DATA[key], c=S[key];
+  if(c.agg==='point') return arr[w.b];
+  let s=0; for(let i=w.a;i<=w.b;i++) s+=arr[i];
+  if(c.agg==='sum') return s;
+  return (s/(w.b-w.a+1))*reachMult(w.b-w.a+1);
+}
+
+/* Which contextual filters legitimately move which family of metrics.
+   Geography moves everything (it's a market split). Device/content only
+   touch the digital behavioural metrics they'd actually segment. */
+const WEBKEYS=new Set(['webUsers','webLoyalUsers','webSessions','webPageviews','webDurationSec']);
+const APPKEYS=new Set(['appUsers','appLoyalUsers','appSessions']);
+const MEMBER =new Set(Object.keys(S).filter(k=>k.startsWith('rev')||k.startsWith('sust')||['donors','sustainers','newDonors','majorDonors','secondYearDonors','recapturedDonors','vehicleDonations','newSustainers','gifts','donationFormViews','donationFormStarts'].includes(k)));
+/* Audience-side metrics that the funnel-stage filter legitimately narrows:
+   "show me only the Loyal slice of every channel". Membership metrics are
+   already downstream of the funnel, so the stage filter does not touch them. */
+const AUDKEYS=new Set(['broadcastCume','broadcastLoyal','broadcastSessions','liveUsers','liveSessions',
+  'podcastUsers','podcastDownloads','newscastUsers','newscastDownloads','audioStoryUsers','audioStoryPlays',
+  'webUsers','webLoyalUsers','webSessions','webPageviews','webDurationSec','appUsers','appLoyalUsers','appSessions',
+  'nlSubscribers','nlSends','nlOpens','nlClicks','socialReach','socialEngagements']);
+/* The app is mobile/tablet only — a desktop or smart-speaker filter should
+   collapse it to near nothing rather than scaling it like the website. */
+const APP_DEVICE={all:1,mobile:.78,tablet:.22,desktop:.01,speaker:.01};
+
+function mult(key){
+  let m = GEO[F.geo].m;
+  if(WEBKEYS.has(key)) m *= DEVICE[F.device].m * CONTENT[F.content].m;
+  if(APPKEYS.has(key)) m *= APP_DEVICE[F.device];
+  if(MEMBER.has(key))  m *= DONORSTAT[F.donorStat].m;
+  if(AUDKEYS.has(key) && F.loyalty!=='all') m *= LOYALTY[F.loyalty].m;
+  return m;
+}
+function val(key,w){ return raw(key, w||window_()) * mult(key); }
+function delta(key){
+  const a=val(key,window_()), b=val(key,prevWindow());
+  return b>0 ? (a-b)/b : 0;
+}
+/* Trend series for sparklines and line charts.
+   Smoothed with a centred 7-day rolling mean before downsampling: raw daily
+   values swing 40% between a Tuesday and a Sunday, which renders as noise and
+   hides the thing a trendline exists to show. ~60 points per window keeps
+   re-renders instant. */
+const SAMPLE_PTS=60, SMOOTH_HALF=3;
+function sampleIdx(w){
+  const step=Math.max(1,Math.floor((w.b-w.a+1)/SAMPLE_PTS)), out=[];
+  for(let i=w.a;i<=w.b;i+=step) out.push(i);
+  return out;
+}
+function rollAt(arr,i,w){
+  let s=0,n=0;
+  for(let j=i-SMOOTH_HALF;j<=i+SMOOTH_HALF;j++){ if(j<w.a||j>w.b) continue; s+=arr[j]; n++; }
+  return n?s/n:0;
+}
+function series(key,w){
+  w=w||window_(); const arr=DATA[key], m=mult(key);
+  return sampleIdx(w).map(i=>rollAt(arr,i,w)*m);
+}
+function seriesRatio(nk,dk,w){
+  w=w||window_(); const a=DATA[nk],b=DATA[dk],mn=mult(nk),md=mult(dk);
+  return sampleIdx(w).map(i=>{const d=rollAt(b,i,w)*md; return d>0?(rollAt(a,i,w)*mn)/d:0;});
+}
+/* monthly buckets (used for the interval-aware membership charts) */
+function buckets(key,w){
+  w=w||window_(); const arr=DATA[key],m=mult(key),iv=F.interval,out=[];
+  let cur=null,label='',acc=0,last=0;
+  const keyOf=d=>iv==='week' ? `${d.getFullYear()}-W${Math.ceil(((d-new Date(d.getFullYear(),0,1))/864e5+new Date(d.getFullYear(),0,1).getDay()+1)/7)}`
+            : iv==='quarter' ? `${d.getFullYear()}-Q${Math.floor(d.getMonth()/3)+1}`
+            : `${d.getFullYear()}-${d.getMonth()}`;
+  const labOf=d=>iv==='week' ? `${d.getMonth()+1}/${d.getDate()}`
+            : iv==='quarter' ? `Q${Math.floor(d.getMonth()/3)+1} ’${String(d.getFullYear()).slice(2)}`
+            : d.toLocaleString('en-US',{month:'short'}) + (d.getMonth()===0?" ’"+String(d.getFullYear()).slice(2):"");
+  let n=0;
+  for(let i=w.a;i<=w.b;i++){
+    const d=DATES[i],k=keyOf(d);
+    if(k!==cur){ if(cur!==null) out.push({label,v:S[key].agg==='point'?last:acc,n}); cur=k;label=labOf(d);acc=0;n=0; }
+    acc+=arr[i]*m; last=arr[i]*m; n++;
+  }
+  if(cur!==null) out.push({label,v:S[key].agg==='point'?last:acc,n});
+  // Drop partial buckets at either end. A trailing half-month reads as a
+  // revenue collapse on a chart, which is exactly the wrong thing to show a
+  // board. Only trimmed when enough full periods remain to be worth plotting.
+  if(out.length>=4){
+    const full=Math.max(...out.map(b=>b.n));
+    if(out[0].n < full*0.6) out.shift();
+    if(out.length && out[out.length-1].n < full*0.6) out.pop();
+  }
+  return out;
+}
+
+/* ---------------- derived / composite metrics ---------------- */
+const REV_LINES=['revSustainers','revMajorGifts','revOnAir','revDigital','revDirectMail','revVehicle','revNewsletters'];
+function revLines(w){
+  return REV_LINES.filter(k=>{
+    if(F.exMajor && k==='revMajorGifts') return false;
+    if(F.exVehicle && k==='revVehicle') return false;
+    if(F.channel!=='all' && k!==F.channel) return false;
+    return true;
+  });
+}
+function totalRevenue(w){ return revLines().reduce((s,k)=>s+val(k,w),0); }
+function totalSessions(w){
+  // Aggregate engagement across every platform. Deliberately NOT de-duplicated —
+  // see the info tooltip; a person who streams and reads the site counts twice.
+  return ['broadcastSessions','liveSessions','podcastDownloads','newscastDownloads','audioStoryPlays',
+          'webSessions','appSessions','nlOpens','socialEngagements'].reduce((s,k)=>s+val(k,w),0);
+}
+function totalSessionsSeries(w){
+  w=w||window_(); const keys=['broadcastSessions','liveSessions','podcastDownloads','newscastDownloads','audioStoryPlays','webSessions','appSessions','nlOpens','socialEngagements'];
+  return sampleIdx(w).map(i=>keys.reduce((s,k)=>s+rollAt(DATA[k],i,w)*mult(k),0));
+}
+function totalSessionsDelta(){ const a=totalSessions(window_()),b=totalSessions(prevWindow()); return b>0?(a-b)/b:0; }
+function revDelta(wA,wB){ const a=revLines().reduce((s,k)=>s+val(k,wA),0), b=revLines().reduce((s,k)=>s+val(k,wB),0); return b>0?(a-b)/b:0; }
+
+/* The funnel. Exposed is a de-duplicated estimate across platforms — not the
+   sum of platform reach, which would double-count heavily. Modelled as the
+   largest platform plus a decayed share of each additional one. */
+function exposedReach(w){
+  const parts=[val('webUsers',w),val('broadcastCume',w),val('liveUsers',w),val('podcastUsers',w),
+               val('newscastUsers',w),val('audioStoryUsers',w),val('appUsers',w),val('nlSubscribers',w)]
+               .sort((a,b)=>b-a);
+  return parts.reduce((s,v,i)=>s+v*Math.pow(.42,i),0);
+}
+function loyalReach(w){
+  const parts=[val('webLoyalUsers',w),val('broadcastLoyal',w),val('appLoyalUsers',w)].sort((a,b)=>b-a);
+  return parts.reduce((s,v,i)=>s+v*Math.pow(.46,i),0);
+}
+function funnelData(w){
+  w=w||window_();
+  return [
+    {key:'aware',   name:'Aware',     tbd:true,  explain:EX.aware},
+    {key:'exposed', name:'Exposed',   v:exposedReach(w),        explain:EX.exposed},
+    {key:'loyal',   name:'Loyal',     v:loyalReach(w),          explain:EX.loyal},
+    {key:'known',   name:'Known',     v:val('knownAudience',w), explain:EX.known},
+    {key:'donor',   name:'Donor',     v:val('donors',w),        explain:EX.donors},
+    {key:'sustainer',name:'Sustainer',v:val('sustainers',w),    explain:EX.sustainers},
+  ];
+}
+
+/* ---------------- metric explainers ----------------
+   One sentence, plain language, written for a leader who is not an analyst. */
+const EX = {
+  sessions:'Every time someone listened, read, opened, or engaged with us anywhere — added up across all platforms, so a person who uses two platforms is counted twice.',
+  addressable:'People we can actually reach out to directly — we have a valid email, phone number, or mailing address for them.',
+  activeDonors:'The number of different people who gave us money at least once in the period you have selected.',
+  aware:'The share of Michigan adults who have heard of Michigan Public — we do not measure this today; it would take an audience survey.',
+  exposed:'The number of people our content reached, across all platforms, with the overlap between platforms removed.',
+  loyal:'People who come back regularly — the single best predictor of whether someone eventually becomes a donor.',
+  known:'People we can contact directly — we have their email, phone, or mailing address.',
+  donors:'People who have made at least one donation in the selected period.',
+  sustainers:'Donors on automatic recurring giving — Michigan Public’s most stable revenue base.',
+
+  bCume:'How many different people listened to us on the radio at least once during the period.',
+  bLoyal:'Radio listeners who tuned in on two or more separate occasions in a typical week — our habit listeners.',
+  bSess:'Total listening occasions on the radio — one person tuning in five times counts five times.',
+
+  liveUsers:'How many different people listened to our live stream online or through a smart speaker.',
+  liveRatio:'How many times the average live-stream listener came back during the period.',
+  podUsers:'How many different people listened to at least one episode of our podcasts.',
+  podRatio:'How many episodes the average podcast listener downloaded or played in the period.',
+  newsUsers:'How many different people listened to our on-demand newscast.',
+  newsRatio:'How many newscasts the average newscast listener played in the period.',
+  storyUsers:'How many different people played the audio version of a story attached to one of our web articles.',
+  storyRatio:'How many story audio clips the average listener played in the period.',
+  audioShare:'How our digital listening splits between the live stream and on-demand audio people choose themselves.',
+
+  webUsers:'How many different people visited our website.',
+  webLoyal:'Website visitors who came back on two or more separate days in a typical week.',
+  webPages:'How many pages the average visit covers — a simple read of whether people go deeper than one story.',
+  webDur:'How long the average visit to the website lasts.',
+  webSess:'Total visits to the website — one person visiting ten times counts ten times.',
+
+  appUsers:'How many different people opened our mobile app.',
+  appLoyal:'App users who opened the app on two or more separate days in a typical week.',
+  appRatio:'How many times the average app user opened the app during the period.',
+
+  nlOpens:'How many times our newsletters were actually opened — the clearest sign the email was wanted.',
+  nlSubs:'How many people are signed up to receive at least one of our newsletters right now.',
+  nlCtr:'Of the newsletters that were opened, the share where someone clicked through to read more.',
+  nlOpenRate:'The share of newsletters we sent that were opened.',
+
+  socReach:'How many times our social posts were seen — this counts views, not people, so it runs much larger than other numbers here.',
+  socEng:'How much reaction the average post gets — likes, comments, shares and saves divided by how many posts we published.',
+  socPosts:'How many posts we published across all social platforms.',
+
+  totalRev:'Every dollar of membership income from all fundraising sources in the period.',
+  revLine:'Membership income broken out by where the money actually came from, matching the budget lines finance uses.',
+  revForecast:'What we expect each budget line to bring in — shown against what it actually brought in.',
+  revMix:'What share of our membership income comes from each way of fundraising.',
+  avgGift:'The size of the average single donation.',
+  revConc:'How much of our income depends on our largest donors — the higher this is, the more exposed we are if a few of them stop giving.',
+  yoy:'How much membership income grew compared with the same stretch of time a year ago.',
+
+  donorCount:'People who have made at least one donation in the selected period.',
+  sustCount:'Donors on automatic recurring giving — Michigan Public’s most stable revenue base.',
+  majorGift:'Donors giving at our major-gift level, and what they contributed in total.',
+  newDonor:'People who gave to us for the very first time.',
+  secondYear:'First-time donors from last year who gave again this year — the hardest and most valuable renewal to win.',
+  multiYear:'The share of donors who have given for several years running and gave again.',
+  recaptured:'Donors who had stopped giving and have now come back.',
+  sustPct:'What share of all our donors are on automatic recurring giving.',
+  vehicle:'Cars and other vehicles donated to the station, and what they raised.',
+  recapRate:'The share of lapsed donors we successfully won back.',
+  knownSize:'People we can contact directly — we have their email, phone, or mailing address.',
+
+  sustRet:'The share of recurring donors still giving thirteen months later — the single healthiest sign of a stable revenue base.',
+  decline:'The share of recurring donations that failed in a month because a card expired or was declined.',
+  sustTrend:'Every month’s movement in and out of recurring giving — who joined, upgraded, downgraded, cancelled, or fell out through a failed card.',
+  churnSplit:'Whether we are losing recurring donors because they chose to leave, or simply because their card stopped working.',
+
+  subToDonor:'The share of people on our contact list who have actually donated — the clearest measure of whether our audience turns into support.',
+  newSustRate:'The share of new donors who signed up for automatic recurring giving rather than a one-off gift.',
+  formConv:'Of the people who reach a donation page, the share who complete a gift.',
+};
+
+/* ---------------- formatting ---------------- */
+const nf=(v,d=0)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+function num(v){
+  const a=Math.abs(v);
+  if(a>=1e9) return (v/1e9).toFixed(2)+'B';
+  if(a>=1e7) return (v/1e6).toFixed(1)+'M';
+  if(a>=1e6) return (v/1e6).toFixed(2)+'M';
+  if(a>=1e5) return nf(Math.round(v/1e3))+'K';
+  return nf(Math.round(v));
+}
+function money(v){
+  const a=Math.abs(v);
+  if(a>=1e6) return '$'+(v/1e6).toFixed(2)+'M';
+  if(a>=1e4) return '$'+nf(Math.round(v/1e3))+'K';
+  return '$'+nf(Math.round(v));
+}
+const money0=v=>'$'+nf(Math.round(v));
+const pct=(v,d=1)=>nf(v*100,d)+'%';
+const ratio=(v,d=1)=>nf(v,d);
+function dur(sec){const m=Math.floor(sec/60),s=Math.round(sec%60);return m+':'+String(s).padStart(2,'0');}
+function deltaHTML(d,label){
+  if(!isFinite(d)) return '';
+  const cls=Math.abs(d)<.002?'flat':(d>0?'up':'dn');
+  const arrow=Math.abs(d)<.002?'–':(d>0?'▲':'▼');
+  return `<div class="k-delta ${cls}">${arrow} ${nf(Math.abs(d)*100,1)}%<span>${label||'vs prior period'}</span></div>`;
+}
+
+/* ---------------- sparkline (hand-rolled SVG — no chart lib per card,
+     which keeps a 60-card page instant to re-render) ---------------- */
+let sparkId=0;
+function spark(vals,opts){
+  opts=opts||{};
+  const w=opts.w||104,h=opts.h||30,p=2;
+  if(!vals||vals.length<2) return '';
+  let mn=Math.min(...vals),mx=Math.max(...vals);
+  if(mx===mn){mx=mn+1;}
+  const X=i=>p+i*(w-2*p)/(vals.length-1);
+  const Y=v=>h-p-((v-mn)/(mx-mn))*(h-2*p);
+  const line=vals.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
+  const area=line+` L${(w-p).toFixed(1)} ${h} L${p} ${h} Z`;
+  const id='sg'+(++sparkId);
+  const up=vals[vals.length-1]>=vals[0];
+  const c1=opts.color|| (up?'#0A6EF0':'#c0392b'), c2=opts.color2||(up?'#645AFA':'#c0392b');
+  return `<svg class="spk" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
+    <defs>
+      <linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/>
+      </linearGradient>
+      <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${c1}" stop-opacity=".16"/><stop offset="100%" stop-color="${c1}" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path d="${area}" fill="url(#${id}f)"/>
+    <path d="${line}" fill="none" stroke="url(#${id})" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${X(vals.length-1).toFixed(1)}" cy="${Y(vals[vals.length-1]).toFixed(1)}" r="2" fill="${c2}"/>
+  </svg>`;
+}
+const info=(tip,right)=>`<i class="i${right?' right':''}" data-tip="${String(tip).replace(/"/g,'&quot;')}">i</i>`;
+
+/* ---------------- card builders ---------------- */
+/* o: {label, value, explain, spark, delta, deltaLabel, note, tier:'hero'|''|'muted', tag:'P1'|'P2'|'Non-KPI'} */
+function card(o){
+  const tierClass = o.tier==='hero'?'card hero':o.tier==='muted'?'card muted':'card';
+  const tag = o.tag ? `<span class="tag ${o.tag==='P1'?'p1':o.tag==='Non-KPI'?'nonkpi':'p2'}">${o.tag}</span>` : '';
+  return `<div class="${tierClass}">
+    <div class="k-lab">${o.label}${o.explain?info(o.explain):''}${tag?'<span style="margin-left:auto">'+tag+'</span>':''}</div>
+    <div class="k-val">${o.value}</div>
+    <div class="k-foot">
+      <div>${o.delta!==undefined?deltaHTML(o.delta,o.deltaLabel):''}${o.note?`<div class="k-note">${o.note}</div>`:''}</div>
+      <div>${o.spark?spark(o.spark,o.sparkOpts):''}</div>
+    </div>
+  </div>`;
+}
+function tbdCard(o){
+  return `<div class="card tbd">
+    <div class="k-lab" style="color:var(--ink-4)">${o.label}${o.explain?info(o.explain):''}</div>
+    <div class="tbd-val">TBD</div>
+    <div class="tbd-ph"></div>
+    <div class="k-note">${o.note||'Not measured today'}</div>
+  </div>`;
+}
+/* compact row metric for secondary detail tables */
+function rows(list){
+  return `<table class="detail"><thead><tr><th>Metric</th><th class="r">Value</th><th class="r">Δ</th><th></th></tr></thead><tbody>
+  ${list.map(r=>{
+    const cls=Math.abs(r.delta||0)<.002?'flat':((r.delta||0)>0?'up':'dn');
+    return `<tr>
+      <td class="name">${r.label}${r.explain?info(r.explain):''}</td>
+      <td class="r">${r.value}</td>
+      <td class="r"><span class="k-delta ${cls}">${(r.delta||0)>0?'+':''}${nf((r.delta||0)*100,1)}%</span></td>
+      <td class="spark">${r.spark?spark(r.spark,{w:88,h:22}):''}</td>
+    </tr>`;}).join('')}
+  </tbody></table>`;
+}
+
+/* ---------------- funnel renderer ---------------- */
+function funnelHTML(){
+  const w=window_(), f=funnelData(w);
+  const max=Math.max(...f.filter(x=>!x.tbd).map(x=>x.v));
+  const topReal=f[1].v;
+  return `<div class="funnel">${f.map((s,i)=>{
+    if(s.tbd) return `<div class="fn-row">
+      <div class="fn-name">${s.name}${info(s.explain)}</div>
+      <div class="fn-track"><div class="fn-bar tbd" style="width:100%;justify-content:flex-start;padding-left:14px">Not yet measured — requires a future brand-awareness survey</div></div>
+      <div class="fn-meta">No number shown by design.<br>Nothing in our systems answers this.</div>
+    </div>`;
+    const pctW=Math.max(6,(s.v/max)*100);
+    const prev=f[i-1]; const conv = (prev && !prev.tbd) ? s.v/prev.v : null;
+    const grad=`linear-gradient(90deg, hsl(${112-(i-1)*17} 68% 45%), hsl(${226+(i-1)*6} ${72+(i-1)*4}% 55%))`;
+    return `<div class="fn-row">
+      <div class="fn-name">${s.name}${info(s.explain)}</div>
+      <div class="fn-track"><div class="fn-bar" style="width:${pctW.toFixed(1)}%;background:${grad}">${num(s.v)}</div></div>
+      <div class="fn-meta">${conv!==null?`<b>${pct(conv,conv<.05?2:1)}</b> of ${prev.name}`:'&nbsp;'}<br>${i>2?`${pct(s.v/topReal,s.v/topReal<.05?2:1)} of Exposed`:'&nbsp;'}</div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+/* ---------------- Chart.js helpers ---------------- */
+const CHARTS={};
+function destroyCharts(){for(const k in CHARTS){CHARTS[k].destroy();delete CHARTS[k];}}
+const BRAND=['#46D228','#1E9BC8','#0A6EF0','#645AFA','#8E5BEF','#2FA81B','#0FB5A0','#C05BD8'];
+const GRIDC='#eef1f4';
+function baseOpts(extra){
+  return Object.assign({
+    responsive:true, maintainAspectRatio:false,
+    animation:{duration:260},
+    interaction:{intersect:false,mode:'index'},
+    plugins:{
+      legend:{display:false},
+      tooltip:{backgroundColor:'#16202b',padding:10,cornerRadius:7,titleFont:{size:12},bodyFont:{size:12},displayColors:true,boxWidth:8,boxHeight:8,usePointStyle:true}
+    },
+    scales:{
+      x:{grid:{display:false},border:{color:GRIDC},ticks:{color:'#97a1ac',font:{size:10.5},maxRotation:0,autoSkipPadding:14}},
+      y:{grid:{color:GRIDC},border:{display:false},ticks:{color:'#97a1ac',font:{size:10.5},callback:v=>num(v)}}
+    }
+  },extra||{});
+}
+function mkChart(id,cfg){
+  const el=document.getElementById(id); if(!el||!window.Chart) return;
+  if(CHARTS[id]) CHARTS[id].destroy();
+  CHARTS[id]=new Chart(el.getContext('2d'),cfg);
+}
+function gradFill(ctx,c1,c2){
+  const g=ctx.createLinearGradient(0,0,0,240);
+  g.addColorStop(0,c1); g.addColorStop(1,c2); return g;
+}
+
+/* ================================================================
+   HEADER: 3 headline KPIs
+   ================================================================ */
+function renderKpiStrip(){
+  const w=window_();
+  const items=[
+    {lab:'Total Sessions', val:num(totalSessions(w)), sub:'Aggregate engagement, all platforms — not unique people',
+     tip:EX.sessions, s:totalSessionsSeries(w), d:totalSessionsDelta()},
+    {lab:'Total Addressable Audience', val:num(val('knownAudience',w)), sub:'Known Audience — contactable individuals',
+     tip:EX.addressable, s:series('knownAudience',w), d:delta('knownAudience')},
+    {lab:'Current Active Donors', val:num(val('donors',w)), sub:'Unique donors in the selected period',
+     tip:EX.activeDonors, s:series('donors',w), d:delta('donors')},
+  ];
+  document.getElementById('kpistrip').innerHTML = items.map(it=>`
+    <div class="hk">
+      <div style="min-width:0">
+        <div class="hk-lab">${it.lab}${info(it.tip)}</div>
+        <div class="hk-val">${it.val}</div>
+        <div class="hk-sub">${it.sub}</div>
+        ${deltaHTML(it.d)}
+      </div>
+      <div class="hk-spark">${spark(it.s,{w:130,h:40})}</div>
+    </div>`).join('');
+}
+
+/* ================================================================
+   FILTER BAR — always visible; contextual filters per tab
+   ================================================================ */
+function sel(id,opts,cur){
+  return `<select id="${id}">${Object.keys(opts).map(k=>`<option value="${k}"${k===cur?' selected':''}>${opts[k].label}</option>`).join('')}</select>`;
+}
+function renderFilters(){
+  let h = `<div class="fgroup"><label>Date range</label>${sel('f-range',RANGES,F.range)}</div>`;
+  if(F.range==='custom'){
+    h += `<div class="fgroup"><input type="date" id="f-from" value="${F.from}" min="${ISO(DATES[0])}" max="${ISO(DATES[DAYS-1])}">
+          <span style="color:var(--ink-4)">→</span>
+          <input type="date" id="f-to" value="${F.to}" min="${ISO(DATES[0])}" max="${ISO(DATES[DAYS-1])}"></div>`;
+  }
+  h += `<div class="fdiv"></div><div class="fgroup"><label>Geography</label>${sel('f-geo',GEO,F.geo)}</div>`;
+
+  if(F.tab==='audience'){
+    h += `<div class="fdiv"></div><div class="fgroup"><label>Funnel stage</label>${sel('f-loyalty',LOYALTY,F.loyalty)}</div>`;
+    if(['overview','web','app','audio'].includes(F.sub))
+      h += `<div class="fgroup"><label>Device</label>${sel('f-device',DEVICE,F.device)}</div>`;
+    if(F.sub==='web')
+      h += `<div class="fgroup"><label>Content</label>${sel('f-content',CONTENT,F.content)}</div>`;
+  }
+  if(F.tab==='membership'){
+    h += `<div class="fdiv"></div><div class="fgroup"><label>Interval</label>
+          ${sel('f-interval',{week:{label:'Week'},month:{label:'Month'},quarter:{label:'Quarter'}},F.interval)}</div>`;
+    h += `<div class="fgroup"><label>Donor status</label>${sel('f-donor',DONORSTAT,F.donorStat)}</div>`;
+    h += `<div class="fgroup"><label>Channel</label>${sel('f-channel',CHANNEL,F.channel)}</div>`;
+    h += `<div class="fdiv"></div><div class="chkgroup">
+            <label class="chk"><input type="checkbox" id="f-exmajor"${F.exMajor?' checked':''}> Exclude Major Gifts</label>
+            <label class="chk"><input type="checkbox" id="f-exveh"${F.exVehicle?' checked':''}> Exclude Vehicle Donations</label>
+          </div>`;
+  }
+  if(F.tab==='underwriting'){
+    h += `<div class="fdiv"></div><span class="ctx-note">No filters — metric framework not yet defined</span>`;
+  }
+  h += `<button class="btn-reset" id="f-reset">Reset filters</button>`;
+  document.getElementById('filters').innerHTML=h;
+
+  const on=(id,ev,fn)=>{const e=document.getElementById(id); if(e) e.addEventListener(ev,fn);};
+  on('f-range','change',e=>{F.range=e.target.value;
+    if(F.range!=='custom'){const w={d30:30,d90:91,d365:365}[F.range];F.from=ISO(DATES[DAYS-w]);F.to=ISO(DATES[DAYS-1]);}
+    render();});
+  on('f-from','change',e=>{F.from=e.target.value;render();});
+  on('f-to','change',e=>{F.to=e.target.value;render();});
+  on('f-geo','change',e=>{F.geo=e.target.value;render();});
+  on('f-device','change',e=>{F.device=e.target.value;render();});
+  on('f-content','change',e=>{F.content=e.target.value;render();});
+  on('f-loyalty','change',e=>{F.loyalty=e.target.value;render();});
+  on('f-interval','change',e=>{F.interval=e.target.value;render();});
+  on('f-donor','change',e=>{F.donorStat=e.target.value;render();});
+  on('f-channel','change',e=>{F.channel=e.target.value;render();});
+  on('f-exmajor','change',e=>{F.exMajor=e.target.checked;render();});
+  on('f-exveh','change',e=>{F.exVehicle=e.target.checked;render();});
+  on('f-reset','click',()=>{Object.assign(F,{range:'d365',from:ISO(DATES[DAYS-365]),to:ISO(DATES[DAYS-1]),
+    geo:'all',device:'all',content:'all',loyalty:'all',donorStat:'all',channel:'all',interval:'month',
+    exMajor:false,exVehicle:false});render();});
+}
+
+function rangeLabel(){
+  const w=window_();
+  return `${DATES[w.a].toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})} – ${DATES[w.b].toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})} · ${w.n} days`;
+}
+
+/* ================================================================
+   TAB 1 — LEADERSHIP
+   ================================================================ */
+function tabLeadership(){
+  const w=window_(), pw=prevWindow(), yw=yoyWindow();
+  const rev=totalRevenue(w);
+  const revYoY=revDelta(w,yw);
+  const sustPct = val('sustainers',w)/Math.max(1,val('donors',w));
+
+  const revSeries=(()=>{const keys=revLines();
+    return sampleIdx(w).map(i=>keys.reduce((s,k)=>s+rollAt(DATA[k],i,w)*mult(k),0));})();
+
+  return `
+  <section class="sec">
+    <div class="sec-h"><h2 class="sec-t">The audience funnel</h2></div>
+    <p class="sec-d">Michigan Public’s strategic model for turning reach into revenue. ${rangeLabel()} · ${GEO[F.geo].label}.</p>
+    <div class="chartbox">${funnelHTML()}</div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2 class="sec-t">Audience</h2></div>
+    <p class="sec-d">Sourced from the Audience tab — GA4, Nielsen Audio, Triton.</p>
+    <div class="grid g2">
+      ${card({tier:'hero',label:'Total Audience (Exposed)',value:num(exposedReach(w)),explain:EX.exposed,
+        spark:totalSessionsSeries(w),delta:(exposedReach(w)-exposedReach(pw))/Math.max(1,exposedReach(pw))})}
+      ${card({tier:'hero',label:'Loyal Audience',value:num(loyalReach(w)),explain:EX.loyal,
+        spark:series('webLoyalUsers',w),delta:(loyalReach(w)-loyalReach(pw))/Math.max(1,loyalReach(pw)),
+        note:`${pct(loyalReach(w)/exposedReach(w))} of everyone we reached`})}
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2 class="sec-t">Membership</h2></div>
+    <p class="sec-d">Sourced from the Membership tab — Allegiance.</p>
+    <div class="grid g4">
+      ${card({tier:'hero',label:'Total Donation Revenue',value:money(rev),explain:EX.totalRev,spark:revSeries,delta:revDelta(w,pw)})}
+      ${card({label:'Total Donor Count',value:num(val('donors',w)),explain:EX.donors,spark:series('donors',w),delta:delta('donors')})}
+      ${card({label:'Sustainer Count',value:num(val('sustainers',w)),explain:EX.sustainers,spark:series('sustainers',w),delta:delta('sustainers'),note:`${pct(sustPct)} of all donors`})}
+      ${card({label:'Revenue growth, year over year',value:(revYoY>0?'+':'')+pct(revYoY),explain:EX.yoy,spark:revSeries,delta:revYoY,deltaLabel:'vs same period last year'})}
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2 class="sec-t">Underwriting</h2></div>
+    <p class="sec-d">No metrics framework defined yet — discovery project begins October.</p>
+    <div class="grid g3">
+      ${tbdCard({label:'Sponsorship Revenue',note:'Illustrative only — definition pending discovery'})}
+      ${tbdCard({label:'Active Sponsors',note:'Illustrative only — definition pending discovery'})}
+      ${tbdCard({label:'Spot Inventory Utilization',note:'Illustrative only — definition pending discovery'})}
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2 class="sec-t">Organization-wide revenue</h2></div>
+    <p class="sec-d">Membership is measured today; underwriting is not, so the org-wide total is necessarily incomplete.</p>
+    <div class="grid g3">
+      ${card({tier:'hero',label:'Total Revenue (measured)',value:money(rev),
+        explain:'Every dollar we can currently measure — membership only, because underwriting income is not yet tracked in a way we can report on.',
+        spark:revSeries,delta:revDelta(w,pw),note:'Membership only'})}
+      ${tbdCard({label:'Underwriting Revenue',explain:'Income from business sponsors — not yet available in any system we can report from.',note:'Excluded from the total above'})}
+      ${tbdCard({label:'Total Revenue, All Sources',explain:'Membership and underwriting combined — cannot be produced until underwriting reporting exists.',note:'Blocked on underwriting data'})}
+    </div>
+  </section>`;
+}
+
+/* ================================================================
+   TAB 2 — AUDIENCE
+   ================================================================ */
+const AUD_SUBS={overview:'Overview',broadcast:'Broadcast',audio:'Audio',web:'Web',app:'App',newsletter:'Newsletter',social:'Social'};
+
+function audOverview(){
+  const w=window_();
+  return `
+  <section class="sec">
+    <div class="sec-h"><h2 class="sec-t">Channel scale</h2></div>
+    <p class="sec-d">People reached and engagements recorded, side by side, so relative scale is obvious. ${rangeLabel()}.</p>
+    <div class="chartbox">
+      <h4>Reach vs. engagement by channel${info('Reach counts different people; engagement counts every visit, play, open or interaction — which is why social and web run so much larger.')}</h4>
+      <div class="cb-d">Note the axis is logarithmic — social impressions are orders of magnitude larger than broadcast reach.</div>
+      <div class="cwrap lg"><canvas id="ch-channels"></canvas></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2 class="sec-t">The audience funnel</h2></div>
+    <p class="sec-d">The same model leadership sees — framed here as the audience team’s working target for each stage.</p>
+    <div class="chartbox">${funnelHTML()}</div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2 class="sec-t">Headline reach by channel</h2></div>
+    <div class="grid g3">
+      ${card({label:'Website Users',value:num(val('webUsers',w)),explain:EX.webUsers,spark:series('webUsers'),delta:delta('webUsers')})}
+      ${card({label:'Broadcast CUME Persons',value:num(val('broadcastCume',w)),explain:EX.bCume,spark:series('broadcastCume'),delta:delta('broadcastCume')})}
+      ${card({label:'Social Media Reach',value:num(val('socialReach',w)),explain:EX.socReach,spark:series('socialReach'),delta:delta('socialReach')})}
+      ${card({label:'Newsletter Opens',value:num(val('nlOpens',w)),explain:EX.nlOpens,spark:series('nlOpens'),delta:delta('nlOpens')})}
+      ${card({label:'Live Stream Listeners',value:num(val('liveUsers',w)),explain:EX.liveUsers,spark:series('liveUsers'),delta:delta('liveUsers')})}
+      ${card({label:'App Users',value:num(val('appUsers',w)),explain:EX.appUsers,spark:series('appUsers'),delta:delta('appUsers')})}
+    </div>
+  </section>`;
+}
+function audOverviewCharts(){
+  const w=window_();
+  const rows=[
+    {n:'Broadcast', reach:val('broadcastCume',w), eng:val('broadcastSessions',w)},
+    {n:'Audio',     reach:val('liveUsers',w)+val('podcastUsers',w)+val('newscastUsers',w)+val('audioStoryUsers',w),
+                    eng:val('liveSessions',w)+val('podcastDownloads',w)+val('newscastDownloads',w)+val('audioStoryPlays',w)},
+    {n:'Web',       reach:val('webUsers',w), eng:val('webSessions',w)},
+    {n:'App',       reach:val('appUsers',w), eng:val('appSessions',w)},
+    {n:'Newsletter',reach:val('nlSubscribers',w), eng:val('nlOpens',w)},
+    {n:'Social',    reach:val('socialReach',w), eng:val('socialEngagements',w)},
+  ];
+  mkChart('ch-channels',{type:'bar',data:{labels:rows.map(r=>r.n),datasets:[
+    {label:'Reach (people / impressions)',data:rows.map(r=>r.reach),backgroundColor:'#46D228',borderRadius:4,maxBarThickness:46},
+    {label:'Engagements (sessions / plays / opens)',data:rows.map(r=>r.eng),backgroundColor:'#0A6EF0',borderRadius:4,maxBarThickness:46},
+  ]},options:baseOpts({
+    plugins:{legend:{display:true,position:'top',align:'end',labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:11.5},color:'#6b7682'}},
+             tooltip:{backgroundColor:'#16202b',padding:10,cornerRadius:7,usePointStyle:true,boxWidth:8,boxHeight:8,
+                      callbacks:{label:c=>' '+c.dataset.label+': '+num(c.parsed.y)}}},
+    scales:{x:{grid:{display:false},border:{color:GRIDC},ticks:{color:'#6b7682',font:{size:11.5,weight:'600'}}},
+            y:{type:'logarithmic',grid:{color:GRIDC},border:{display:false},ticks:{color:'#97a1ac',font:{size:10.5},callback:v=>num(v)}}}
+  })});
+}
+
+function audBroadcast(){
+  const w=window_();
+  const loyalRate=val('broadcastLoyal',w)/Math.max(1,val('broadcastCume',w));
+  const occ=val('broadcastSessions',w)/Math.max(1,val('broadcastCume',w));
+  return `
+  <section class="sec">
+    <p class="sec-d">Terrestrial radio only — over-the-air listening. Streaming lives under the Audio sub-tab. Source: Nielsen Audio.</p>
+    <div class="grid g3">
+      ${card({tier:'hero',label:'Broadcast CUME Persons',value:num(val('broadcastCume',w)),explain:EX.bCume,spark:series('broadcastCume'),delta:delta('broadcastCume')})}
+      ${card({tier:'hero',label:'CUME w/ 2+ occasions per week',value:num(val('broadcastLoyal',w)),explain:EX.bLoyal,spark:series('broadcastLoyal'),delta:delta('broadcastLoyal'),note:`${pct(loyalRate)} of total CUME`})}
+      ${card({label:'Listening occasions per listener',value:ratio(occ,1),explain:'How many separate times the average radio listener tuned in during the period.',spark:seriesRatio('broadcastSessions','broadcastCume'),delta:delta('broadcastSessions')-delta('broadcastCume')})}
+    </div>
+  </section>
+  <section class="sec">
+    <h3 class="sub-t">Supporting detail</h3>
+    <div class="grid g2">
+      <div class="chartbox">
+        <h4>CUME vs. loyal CUME over time${info(EX.bLoyal)}</h4>
+        <div class="cb-d">The gap between the two lines is the habit-formation opportunity.</div>
+        <div class="cwrap"><canvas id="ch-bcast"></canvas></div>
+      </div>
+      <div class="card">
+        ${rows([
+          {label:'Total listening occasions',value:num(val('broadcastSessions',w)),delta:delta('broadcastSessions'),spark:series('broadcastSessions'),explain:EX.bSess},
+          {label:'Loyal share of CUME',value:pct(loyalRate),delta:delta('broadcastLoyal')-delta('broadcastCume'),spark:seriesRatio('broadcastLoyal','broadcastCume'),explain:'What share of our radio listeners are habit listeners rather than occasional ones.'},
+          {label:'Broadcast share of all reach',value:pct(val('broadcastCume',w)/exposedReach(w)),delta:0,spark:series('broadcastCume'),explain:'How much of everyone we reach comes to us over the air.'},
+          {label:'Occasions per listener',value:ratio(occ,1),delta:delta('broadcastSessions')-delta('broadcastCume'),spark:seriesRatio('broadcastSessions','broadcastCume'),explain:'How many separate times the average radio listener tuned in.'},
+        ])}
+      </div>
+    </div>
+  </section>`;
+}
+function audBroadcastCharts(){
+  const lab=labels();
+  mkChart('ch-bcast',{type:'line',data:{labels:lab,datasets:[
+    {label:'CUME Persons',data:series('broadcastCume'),borderColor:'#0A6EF0',backgroundColor:'rgba(10,110,240,.08)',fill:true,borderWidth:2,pointRadius:0,tension:.32},
+    {label:'CUME w/ 2+ occasions',data:series('broadcastLoyal'),borderColor:'#46D228',backgroundColor:'rgba(70,210,40,.08)',fill:true,borderWidth:2,pointRadius:0,tension:.32},
+  ]},options:baseOpts({plugins:{legend:{display:true,position:'top',align:'end',labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:11.5},color:'#6b7682'}},
+    tooltip:{backgroundColor:'#16202b',padding:10,cornerRadius:7,usePointStyle:true,boxWidth:8,boxHeight:8,callbacks:{label:c=>' '+c.dataset.label+': '+num(c.parsed.y)}}}})});
+}
+
+function audAudio(){
+  const w=window_();
+  const liveRatio=val('liveSessions',w)/Math.max(1,val('liveUsers',w));
+  const podRatio =val('podcastDownloads',w)/Math.max(1,val('podcastUsers',w));
+  const newsRatio=val('newscastDownloads',w)/Math.max(1,val('newscastUsers',w));
+  const storyRatio=val('audioStoryPlays',w)/Math.max(1,val('audioStoryUsers',w));
+  return `
+  <section class="sec">
+    <p class="sec-d">All digital audio — live streaming and on-demand. Sources: Triton Webcast Metrics (live, audio stories), NPR BigQuery / Podtrac (podcast, newscast).</p>
+    <h3 class="sub-t">Live</h3>
+    <div class="grid g3">
+      ${card({tier:'hero',label:'Live Stream Listeners',value:num(val('liveUsers',w)),explain:EX.liveUsers,spark:series('liveUsers'),delta:delta('liveUsers')})}
+      ${card({tier:'hero',label:'Live Stream Sessions per User',value:ratio(liveRatio,1),explain:EX.liveRatio,spark:seriesRatio('liveSessions','liveUsers'),delta:delta('liveSessions')-delta('liveUsers')})}
+      ${card({tier:'muted',label:'Total live stream sessions',value:num(val('liveSessions',w)),explain:'Every separate time someone started the live stream.',spark:series('liveSessions'),delta:delta('liveSessions')})}
+    </div>
+  </section>
+
+  <section class="sec">
+    <h3 class="sub-t">On-demand</h3>
+    <div class="grid g3">
+      ${card({label:'Podcast Listeners',value:num(val('podcastUsers',w)),explain:EX.podUsers,spark:series('podcastUsers'),delta:delta('podcastUsers')})}
+      ${card({label:'Newscast Listeners',value:num(val('newscastUsers',w)),explain:EX.newsUsers,spark:series('newscastUsers'),delta:delta('newscastUsers'),note:'Split from Podcast is aspirational — see note below'})}
+      ${card({label:'Audio Stories Listeners',value:num(val('audioStoryUsers',w)),explain:EX.storyUsers,spark:series('audioStoryUsers'),delta:delta('audioStoryUsers')})}
+      ${card({tier:'muted',label:'Podcast Downloads per User',value:ratio(podRatio,1),explain:EX.podRatio,spark:seriesRatio('podcastDownloads','podcastUsers'),delta:delta('podcastDownloads')-delta('podcastUsers')})}
+      ${card({tier:'muted',label:'Newscast Downloads per User',value:ratio(newsRatio,1),explain:EX.newsRatio,spark:seriesRatio('newscastDownloads','newscastUsers'),delta:delta('newscastDownloads')-delta('newscastUsers')})}
+      ${card({tier:'muted',label:'Audio Stories Plays per User',value:ratio(storyRatio,1),explain:EX.storyRatio,spark:seriesRatio('audioStoryPlays','audioStoryUsers'),delta:delta('audioStoryPlays')-delta('audioStoryUsers')})}
+    </div>
+    <p class="sec-d" style="margin-top:12px">Podcast and Newscast are currently tracked as one combined metric pair in the station’s KPI documentation. Showing them separately here is a proposal, not a report of something measured today.</p>
+  </section>
+
+  <section class="sec">
+    <div class="grid g2">
+      <div class="chartbox">
+        <h4>Live vs. on-demand share of listening${info(EX.audioShare)}</h4>
+        <div class="cb-d">Share of total digital audio plays in the selected period.</div>
+        <div class="cwrap sm"><canvas id="ch-audio-split"></canvas></div>
+      </div>
+      <div class="chartbox">
+        <h4>On-demand breakdown${info('How on-demand listening divides between full podcasts, the newscast, and audio attached to web stories.')}</h4>
+        <div class="cb-d">Podcast · Newscast · Audio Stories.</div>
+        <div class="cwrap sm"><canvas id="ch-ondemand"></canvas></div>
+      </div>
+    </div>
+  </section>`;
+}
+function audAudioCharts(){
+  const w=window_();
+  const live=val('liveSessions',w);
+  const pod=val('podcastDownloads',w),news=val('newscastDownloads',w),story=val('audioStoryPlays',w);
+  const donut=(id,labels,data,colors)=>mkChart(id,{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:colors,borderWidth:2,borderColor:'#fff',hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',animation:{duration:260},
+      plugins:{legend:{display:true,position:'right',labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:12},color:'#39424c',padding:12}},
+      tooltip:{backgroundColor:'#16202b',padding:10,cornerRadius:7,usePointStyle:true,boxWidth:8,boxHeight:8,
+        callbacks:{label:c=>{const t=c.dataset.data.reduce((a,b)=>a+b,0);return ' '+c.label+': '+num(c.parsed)+' ('+nf(c.parsed/t*100,1)+'%)';}}}}}});
+  donut('ch-audio-split',['Live stream','On-demand'],[live,pod+news+story],['#0A6EF0','#46D228']);
+  donut('ch-ondemand',['Newscast','Podcast','Audio Stories'],[news,pod,story],['#0A6EF0','#46D228','#645AFA']);
+}
+
+function audWeb(){
+  const w=window_();
+  const loyalRate=val('webLoyalUsers',w)/Math.max(1,val('webUsers',w));
+  const pagesPer=val('webPageviews',w)/Math.max(1,val('webSessions',w));
+  const sessPer=val('webSessions',w)/Math.max(1,val('webUsers',w));
+  const avgDur=val('webDurationSec',w)/Math.max(1,val('webSessions',w));
+  return `
+  <section class="sec">
+    <p class="sec-d">michiganpublic.org. Source: GA4. ${DEVICE[F.device].label} · ${CONTENT[F.content].label}.</p>
+    <div class="grid g3">
+      ${card({tier:'hero',label:'Website Users',value:num(val('webUsers',w)),explain:EX.webUsers,spark:series('webUsers'),delta:delta('webUsers')})}
+      ${card({tier:'hero',label:'Users w/ 2+ active days per week',value:num(val('webLoyalUsers',w)),explain:EX.webLoyal,spark:series('webLoyalUsers'),delta:delta('webLoyalUsers'),note:`${pct(loyalRate)} of all website users`})}
+      ${card({tier:'hero',label:'Pages per Session',value:ratio(pagesPer,2),explain:EX.webPages,spark:seriesRatio('webPageviews','webSessions'),delta:delta('webPageviews')-delta('webSessions')})}
+    </div>
+  </section>
+  <section class="sec">
+    <h3 class="sub-t">Supporting detail</h3>
+    <div class="grid g2">
+      <div class="chartbox">
+        <h4>Website users and loyal users${info(EX.webLoyal)}</h4>
+        <div class="cb-d">Loyalty is plotted on its own scale — the shape matters more than the gap.</div>
+        <div class="cwrap"><canvas id="ch-web"></canvas></div>
+      </div>
+      <div class="card">
+        ${rows([
+          {label:'Total sessions',value:num(val('webSessions',w)),delta:delta('webSessions'),spark:series('webSessions'),explain:EX.webSess},
+          {label:'Sessions per user',value:ratio(sessPer,2),delta:delta('webSessions')-delta('webUsers'),spark:seriesRatio('webSessions','webUsers'),explain:'How many separate visits the average person made in the period.'},
+          {label:'Avg. session duration',value:dur(avgDur),delta:delta('webDurationSec')-delta('webSessions'),spark:seriesRatio('webDurationSec','webSessions'),explain:EX.webDur},
+          {label:'Total pageviews',value:num(val('webPageviews',w)),delta:delta('webPageviews'),spark:series('webPageviews'),explain:'Every page opened on the website.'},
+          {label:'Loyal share of users',value:pct(loyalRate),delta:delta('webLoyalUsers')-delta('webUsers'),spark:seriesRatio('webLoyalUsers','webUsers'),explain:'What share of website visitors come back on multiple days.'},
+        ])}
+      </div>
+    </div>
+  </section>`;
+}
+function audWebCharts(){
+  mkChart('ch-web',{type:'line',data:{labels:labels(),datasets:[
+    {label:'Website users',data:series('webUsers'),borderColor:'#0A6EF0',backgroundColor:'rgba(10,110,240,.08)',fill:true,borderWidth:2,pointRadius:0,tension:.32,yAxisID:'y'},
+    {label:'Loyal users (2+ days/wk)',data:series('webLoyalUsers'),borderColor:'#46D228',borderWidth:2,pointRadius:0,tension:.32,yAxisID:'y1'},
+  ]},options:baseOpts({
+    plugins:{legend:{display:true,position:'top',align:'end',labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:11.5},color:'#6b7682'}},
+      tooltip:{backgroundColor:'#16202b',padding:10,cornerRadius:7,usePointStyle:true,boxWidth:8,boxHeight:8,callbacks:{label:c=>' '+c.dataset.label+': '+num(c.parsed.y)}}},
+    scales:{x:{grid:{display:false},border:{color:GRIDC},ticks:{color:'#97a1ac',font:{size:10.5},maxRotation:0,autoSkipPadding:14}},
+      y:{grid:{color:GRIDC},border:{display:false},ticks:{color:'#97a1ac',font:{size:10.5},callback:v=>num(v)}},
+      y1:{position:'right',grid:{display:false},border:{display:false},ticks:{color:'#46D228',font:{size:10.5},callback:v=>num(v)}}}})});
+}
+
+function audApp(){
+  const w=window_();
+  const loyalRate=val('appLoyalUsers',w)/Math.max(1,val('appUsers',w));
+  const sessPer=val('appSessions',w)/Math.max(1,val('appUsers',w));
+  return `
+  <section class="sec">
+    <p class="sec-d">Michigan Public mobile app, iOS and Android. Source: GA4 / Firebase.</p>
+    <div class="grid g3">
+      ${card({tier:'hero',label:'App Users',value:num(val('appUsers',w)),explain:EX.appUsers,spark:series('appUsers'),delta:delta('appUsers')})}
+      ${card({tier:'hero',label:'Users w/ 2+ active days per week',value:num(val('appLoyalUsers',w)),explain:EX.appLoyal,spark:series('appLoyalUsers'),delta:delta('appLoyalUsers'),note:`${pct(loyalRate)} of all app users — far above web`})}
+      ${card({tier:'hero',label:'Sessions per User',value:ratio(sessPer,1),explain:EX.appRatio,spark:seriesRatio('appSessions','appUsers'),delta:delta('appSessions')-delta('appUsers')})}
+    </div>
+  </section>
+  <section class="sec">
+    <h3 class="sub-t">Supporting detail</h3>
+    <div class="grid g2">
+      <div class="chartbox">
+        <h4>App users over time${info(EX.appUsers)}</h4>
+        <div class="cb-d">The app is small but the most habitual platform we have.</div>
+        <div class="cwrap"><canvas id="ch-app"></canvas></div>
+      </div>
+      <div class="card">
+        ${rows([
+          {label:'Total app sessions',value:num(val('appSessions',w)),delta:delta('appSessions'),spark:series('appSessions'),explain:'Every separate time the app was opened.'},
+          {label:'Loyal share of app users',value:pct(loyalRate),delta:delta('appLoyalUsers')-delta('appUsers'),spark:seriesRatio('appLoyalUsers','appUsers'),explain:'What share of app users open it on multiple days a week.'},
+          {label:'App share of digital reach',value:pct(val('appUsers',w)/Math.max(1,val('webUsers',w)+val('appUsers',w))),delta:delta('appUsers')-delta('webUsers'),spark:seriesRatio('appUsers','webUsers'),explain:'How much of our digital audience chooses the app over the website.'},
+        ])}
+      </div>
+    </div>
+  </section>`;
+}
+function audAppCharts(){
+  mkChart('ch-app',{type:'line',data:{labels:labels(),datasets:[
+    {label:'App users',data:series('appUsers'),borderColor:'#645AFA',backgroundColor:'rgba(100,90,250,.10)',fill:true,borderWidth:2,pointRadius:0,tension:.32},
+    {label:'Loyal app users',data:series('appLoyalUsers'),borderColor:'#46D228',borderWidth:2,pointRadius:0,tension:.32},
+  ]},options:baseOpts({plugins:{legend:{display:true,position:'top',align:'end',labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:11.5},color:'#6b7682'}},
+    tooltip:{backgroundColor:'#16202b',padding:10,cornerRadius:7,usePointStyle:true,boxWidth:8,boxHeight:8,callbacks:{label:c=>' '+c.dataset.label+': '+num(c.parsed.y)}}}})});
+}
+
+function audNewsletter(){
+  const w=window_();
+  const ctr=val('nlClicks',w)/Math.max(1,val('nlOpens',w));
+  const openRate=val('nlOpens',w)/Math.max(1,val('nlSends',w));
+  return `
+  <section class="sec">
+    <p class="sec-d">All newsletter products. Source: Mailchimp / Constant Contact. Newsletter subscribers also feed the Known Audience count.</p>
+    <div class="grid g3">
+      ${card({tier:'hero',label:'Newsletter Opens',value:num(val('nlOpens',w)),explain:EX.nlOpens,spark:series('nlOpens'),delta:delta('nlOpens'),tag:'P1'})}
+      ${card({tier:'hero',label:'Click-through Rate',value:pct(ctr,2),explain:EX.nlCtr,spark:seriesRatio('nlClicks','nlOpens'),delta:delta('nlClicks')-delta('nlOpens')})}
+      ${card({label:'Newsletter Subscribers',value:num(val('nlSubscribers',w)),explain:EX.nlSubs,spark:series('nlSubscribers'),delta:delta('nlSubscribers'),tag:'Non-KPI',note:'Supporting metric — not a headline KPI'})}
+    </div>
+  </section>
+  <section class="sec">
+    <h3 class="sub-t">Supporting detail</h3>
+    <div class="grid g2">
+      <div class="chartbox">
+        <h4>Opens and subscribers${info(EX.nlOpens)}</h4>
+        <div class="cb-d">Opens are a flow; subscribers are a stock. Plotted on separate scales.</div>
+        <div class="cwrap"><canvas id="ch-nl"></canvas></div>
+      </div>
+      <div class="card">
+        ${rows([
+          {label:'Emails sent',value:num(val('nlSends',w)),delta:delta('nlSends'),spark:series('nlSends'),explain:'How many individual newsletter emails we delivered.'},
+          {label:'Open rate',value:pct(openRate),delta:delta('nlOpens')-delta('nlSends'),spark:seriesRatio('nlOpens','nlSends'),explain:EX.nlOpenRate},
+          {label:'Total clicks',value:num(val('nlClicks',w)),delta:delta('nlClicks'),spark:series('nlClicks'),explain:'How many times a link in a newsletter was clicked.'},
+          {label:'Opens per subscriber',value:ratio(val('nlOpens',w)/Math.max(1,val('nlSubscribers',w)),1),delta:delta('nlOpens')-delta('nlSubscribers'),spark:seriesRatio('nlOpens','nlSubscribers'),explain:'How often the average subscriber opens something from us.'},
+          {label:'Subscribers as share of Known Audience',value:pct(val('nlSubscribers',w)/Math.max(1,val('knownAudience',w))),delta:delta('nlSubscribers')-delta('knownAudience'),spark:seriesRatio('nlSubscribers','knownAudience'),explain:'How much of our contactable audience we reach by email.'},
+        ])}
+      </div>
+    </div>
+  </section>`;
+}
+function audNewsletterCharts(){
+  mkChart('ch-nl',{type:'line',data:{labels:labels(),datasets:[
+    {label:'Opens',data:series('nlOpens'),borderColor:'#0A6EF0',backgroundColor:'rgba(10,110,240,.08)',fill:true,borderWidth:2,pointRadius:0,tension:.3,yAxisID:'y'},
+    {label:'Subscribers',data:series('nlSubscribers'),borderColor:'#46D228',borderWidth:2,pointRadius:0,tension:.3,yAxisID:'y1'},
+  ]},options:baseOpts({
+    plugins:{legend:{display:true,position:'top',align:'end',labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:11.5},color:'#6b7682'}},
+      tooltip:{backgroundColor:'#16202b',padding:10,cornerRadius:7,usePointStyle:true,boxWidth:8,boxHeight:8,callbacks:{label:c=>' '+c.dataset.label+': '+num(c.parsed.y)}}},
+    scales:{x:{grid:{display:false},border:{color:GRIDC},ticks:{color:'#97a1ac',font:{size:10.5},maxRotation:0,autoSkipPadding:14}},
+      y:{grid:{color:GRIDC},border:{display:false},ticks:{color:'#97a1ac',font:{size:10.5},callback:v=>num(v)}},
+      y1:{position:'right',grid:{display:false},border:{display:false},ticks:{color:'#46D228',font:{size:10.5},callback:v=>num(v)}}}})});
+}
+
+/* Platform mix — relative proportions chosen to feel realistic for a
+   public radio station: Facebook still dominates raw reach, YouTube
+   over-indexes on watch time, TikTok is smallest but fastest growing. */
+const SOCIAL_MIX={Facebook:.44,Instagram:.26,YouTube:.18,TikTok:.12};
+const SOCIAL_ENG={Facebook:.31,Instagram:.34,YouTube:.13,TikTok:.22};
+function audSocial(){
+  const w=window_();
+  const engPerPost=val('socialEngagements',w)/Math.max(1,val('socialPosts',w));
+  return `
+  <section class="sec">
+    <p class="sec-d">Facebook, Instagram, TikTok and YouTube combined. Sources: Meta Graph API, TikTok Business API, YouTube Data API.</p>
+    <div class="grid g3">
+      ${card({tier:'hero',label:'Social Media Reach',value:num(val('socialReach',w)),explain:EX.socReach,spark:series('socialReach'),delta:delta('socialReach'),note:'Impressions, not people — runs far larger than other channels'})}
+      ${card({tier:'hero',label:'Engagements per Post',value:ratio(engPerPost,0),explain:EX.socEng,spark:seriesRatio('socialEngagements','socialPosts'),delta:delta('socialEngagements')-delta('socialPosts')})}
+      ${card({tier:'muted',label:'Posts published',value:num(val('socialPosts',w)),explain:EX.socPosts,spark:series('socialPosts'),delta:delta('socialPosts')})}
+    </div>
+  </section>
+  <section class="sec">
+    <h3 class="sub-t">By platform</h3>
+    <div class="grid g2">
+      <div class="chartbox">
+        <h4>Reach and engagement by platform${info('Which platforms put our content in front of the most people, and which ones people actually react on.')}</h4>
+        <div class="cb-d">Reach is impressions; engagement is likes, comments, shares and saves.</div>
+        <div class="cwrap"><canvas id="ch-social"></canvas></div>
+      </div>
+      <div class="card">
+        ${rows(Object.keys(SOCIAL_MIX).map(p=>({
+          label:p,
+          value:num(val('socialReach',w)*SOCIAL_MIX[p]),
+          delta:delta('socialReach')*(p==='TikTok'?2.4:p==='YouTube'?1.3:p==='Instagram'?1.0:.4),
+          spark:series('socialReach').map(v=>v*SOCIAL_MIX[p]),
+          explain:`How many times our ${p} posts were seen in the selected period.`
+        })))}
+        <div class="k-note" style="padding:10px 10px 0">Engagement rate is consistently highest on Instagram and TikTok; Facebook still carries the most raw reach.</div>
+      </div>
+    </div>
+  </section>`;
+}
+function audSocialCharts(){
+  const w=window_(), plats=Object.keys(SOCIAL_MIX);
+  mkChart('ch-social',{type:'bar',data:{labels:plats,datasets:[
+    {label:'Reach (impressions)',data:plats.map(p=>val('socialReach',w)*SOCIAL_MIX[p]),backgroundColor:'#0A6EF0',borderRadius:4,maxBarThickness:44,yAxisID:'y'},
+    {label:'Engagements',data:plats.map(p=>val('socialEngagements',w)*SOCIAL_ENG[p]),backgroundColor:'#46D228',borderRadius:4,maxBarThickness:44,yAxisID:'y'},
+  ]},options:baseOpts({plugins:{legend:{display:true,position:'top',align:'end',labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:11.5},color:'#6b7682'}},
+    tooltip:{backgroundColor:'#16202b',padding:10,cornerRadius:7,usePointStyle:true,boxWidth:8,boxHeight:8,callbacks:{label:c=>' '+c.dataset.label+': '+num(c.parsed.y)}}}})});
+}
+
+function tabAudience(){
+  const bodies={overview:audOverview,broadcast:audBroadcast,audio:audAudio,web:audWeb,app:audApp,newsletter:audNewsletter,social:audSocial};
+  const fn=bodies[F.sub]||audOverview;
+  return `<div class="subtabs" id="subtabs">${Object.keys(AUD_SUBS).map(k=>
+      `<button data-sub="${k}" class="${F.sub===k?'on':''}">${AUD_SUBS[k]}</button>`).join('')}</div>${fn()}`;
+}
+function audienceCharts(){
+  ({overview:audOverviewCharts,broadcast:audBroadcastCharts,audio:audAudioCharts,web:audWebCharts,
+    app:audAppCharts,newsletter:audNewsletterCharts,social:audSocialCharts}[F.sub]||audOverviewCharts)();
+}
+function labels(){
+  const w=window_();
+  return sampleIdx(w).map(i=>DATES[i].toLocaleDateString('en-US',{month:'short',day:'numeric'}));
+}
+
+/* ================================================================
+   TAB 3 — MEMBERSHIP
+   ================================================================ */
+const LINE_LABEL={revDirectMail:'Direct Mail',revOnAir:'On-Air',revDigital:'Digital',revNewsletters:'Newsletters',
+                  revMajorGifts:'Major Gifts',revVehicle:'Vehicle Donations',revSustainers:'Sustainers'};
+function tabMembership(){
+  const w=window_(), pw=prevWindow(), yw=yoyWindow();
+  const rev=totalRevenue(w);
+  const donors=val('donors',w), sust=val('sustainers',w);
+  const avgGift=rev/Math.max(1,val('gifts',w));
+  const sustPct=sust/Math.max(1,donors);
+  const secondYearRet=.412*(1+delta('secondYearDonors')*.35);
+  const multiYearRet=.726*(1+delta('donors')*.15);
+  const sustRetNum=.864*(1+delta('sustainers')*.10);
+  const sustRetDol=.889*(1+delta('revSustainers')*.10);
+  const declineRate=.041*(1-delta('sustainers')*.25);
+  const recapRate=val('recapturedDonors',w)/Math.max(1,val('donors',w)*.47);
+  const subToDonor=donors/Math.max(1,val('knownAudience',w));
+  const newSustRate=val('newSustainers',w)/Math.max(1,val('newDonors',w));
+  const formConv=val('donationFormStarts',w)/Math.max(1,val('donationFormViews',w));
+  const concentration=.34*(1+ (delta('revMajorGifts')-delta('revSustainers'))*.4 );
+  const revSeries=(()=>{const keys=revLines();
+    return sampleIdx(w).map(i=>keys.reduce((s,k)=>s+rollAt(DATA[k],i,w)*mult(k),0));})();
+  const excl=[F.exMajor?'Major Gifts':null,F.exVehicle?'Vehicle Donations':null].filter(Boolean);
+
+  return `
+  <section class="sec">
+    <div class="sec-h"><h2 class="sec-t">Revenue</h2><span class="tag p1">Priority 1</span></div>
+    <p class="sec-d">Source: Allegiance. ${rangeLabel()} · ${DONORSTAT[F.donorStat].label} · ${CHANNEL[F.channel].label}${excl.length?` · excluding ${excl.join(' and ')}`:''}.</p>
+    <div class="grid g3">
+      ${card({tier:'hero',label:'Total Revenue, All Sources',value:money(rev),explain:EX.totalRev,spark:revSeries,delta:revDelta(w,pw),tag:'P1'})}
+      ${card({tier:'hero',label:'Revenue vs. same period last year',value:(revDelta(w,yw)>0?'+':'')+pct(revDelta(w,yw)),explain:EX.yoy,spark:revSeries,note:`${money(rev)} this period vs ${money(revLines().reduce((s,k)=>s+val(k,yw),0))} a year ago`,tag:'P1'})}
+      ${card({tier:'hero',label:'Revenue per Donor',value:money0(rev/Math.max(1,donors)),explain:'On average, how much each donor gave us across all of their gifts in the period.',spark:revSeries,delta:revDelta(w,pw)-delta('donors'),tag:'P1'})}
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="chartbox">
+        <h4>Actual revenue by budget / fund line${info(EX.revLine)}<span class="tag p1" style="margin-left:auto">P1</span></h4>
+        <div class="cb-d">By ${F.interval}. The fund-drive months are visible as spikes in On-Air and Digital.</div>
+        <div class="cwrap lg"><canvas id="ch-revline"></canvas></div>
+      </div>
+      <div class="chartbox">
+        <h4>Total revenue trend${info(EX.totalRev)}<span class="tag p1" style="margin-left:auto">P1</span></h4>
+        <div class="cb-d">All fund lines combined, by ${F.interval}, against the same period last year.</div>
+        <div class="cwrap lg"><canvas id="ch-revtrend"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2 class="sec-t">Donor counts &amp; segmentation</h2><span class="tag p1">Priority 1</span></div>
+    <div class="grid g4">
+      ${card({tier:'hero',label:'Total Donor Count',value:num(donors),explain:EX.donorCount,spark:series('donors'),delta:delta('donors'),tag:'P1'})}
+      ${card({tier:'hero',label:'Sustainer Count',value:num(sust),explain:EX.sustCount,spark:series('sustainers'),delta:delta('sustainers'),tag:'P1'})}
+      ${card({tier:'hero',label:'Sustainers as % of Donors',value:pct(sustPct),explain:EX.sustPct,spark:seriesRatio('sustainers','donors'),delta:delta('sustainers')-delta('donors'),tag:'P1'})}
+      ${card({tier:'hero',label:'New Donor Count',value:num(val('newDonors',w)),explain:EX.newDonor,spark:series('newDonors'),delta:delta('newDonors'),tag:'P1'})}
+    </div>
+    <div class="grid g4" style="margin-top:14px">
+      ${card({label:'Major Gift Donors',value:num(val('majorDonors',w)),explain:EX.majorGift,spark:series('majorDonors'),delta:delta('majorDonors'),note:`${money(val('revMajorGifts',w))} raised`,tag:'P1'})}
+      ${card({label:'Second-Year Donors',value:num(val('secondYearDonors',w)),explain:EX.secondYear,spark:series('secondYearDonors'),delta:delta('secondYearDonors'),note:`${pct(secondYearRet)} second-year retention`,tag:'P1'})}
+      ${card({label:'Multiyear Donor Retention',value:pct(multiYearRet),explain:EX.multiYear,spark:series('donors'),delta:delta('donors')*.3,tag:'P1'})}
+      ${card({label:'Recaptured Donors',value:num(val('recapturedDonors',w)),explain:EX.recaptured,spark:series('recapturedDonors'),delta:delta('recapturedDonors'),tag:'P1'})}
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2 class="sec-t">Retention &amp; sustainer health</h2><span class="tag p1">Priority 1</span></div>
+    <p class="sec-d">The most stable revenue base the station has — and the metrics that tell us whether it is holding.</p>
+    <div class="grid g3">
+      ${card({tier:'hero',label:'Sustainer Retention — 13-month rolling',value:pct(sustRetNum),explain:EX.sustRet,spark:series('sustainers'),delta:delta('sustainers')*.2,note:`${pct(sustRetDol)} measured by dollars retained`,tag:'P1'})}
+      ${card({tier:'hero',label:'Monthly Decline Rate',value:pct(declineRate,2),explain:EX.decline,spark:series('sustBadAccount'),delta:delta('sustBadAccount')-delta('sustainers'),note:'Failed or expired card charges',tag:'P1'})}
+      ${card({tier:'hero',label:'Net Sustainer Change',value:(val('sustNew',w)-val('sustCancel',w)-val('sustBadAccount',w)>0?'+':'')+num(val('sustNew',w)-val('sustCancel',w)-val('sustBadAccount',w)),
+        explain:'New recurring donors gained minus those lost to cancellation or a failed card.',spark:series('sustNew'),delta:delta('sustNew')-delta('sustCancel'),tag:'P1'})}
+    </div>
+    <div class="chartbox" style="margin-top:14px">
+      <h4>Monthly sustainer movement${info(EX.sustTrend)}<span class="tag p1" style="margin-left:auto">P1</span></h4>
+      <div class="cb-d">Gains above the line, losses below. Continuous sustainers are shown as the stable base.</div>
+      <div class="cwrap lg"><canvas id="ch-susttrend"></canvas></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2 class="sec-t">Acquisition &amp; conversion</h2><span class="tag p1">Priority 1</span></div>
+    <div class="grid g3">
+      ${card({tier:'hero',label:'Subscriber-to-Donor Ratio',value:pct(subToDonor,2),explain:EX.subToDonor,spark:seriesRatio('donors','knownAudience'),delta:delta('donors')-delta('knownAudience'),
+        note:`${num(donors)} donors out of ${num(val('knownAudience',w))} contactable people`,tag:'P1'})}
+      ${card({label:'New Sustainer Acquisition Rate',value:pct(newSustRate),explain:EX.newSustRate,spark:seriesRatio('newSustainers','newDonors'),delta:delta('newSustainers')-delta('newDonors'),tag:'P2'})}
+      ${card({label:'Donation Form Conversion Rate',value:pct(formConv,2),explain:EX.formConv,spark:seriesRatio('donationFormStarts','donationFormViews'),delta:delta('donationFormStarts')-delta('donationFormViews'),tag:'P2'})}
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2 class="sec-t">More metrics</h2><span class="tag p2">Priority 2 — later phase</span></div>
+    <p class="sec-d">Valuable, but not required for the first release. Collapsed by default so the page leads with what matters most.</p>
+
+    <details class="more">
+      <summary>Revenue — Priority 2<span class="cnt">4 metrics</span></summary>
+      <div class="more-body">
+        <div class="grid g4">
+          ${card({tier:'muted',label:'Average Gift Size',value:money0(avgGift),explain:EX.avgGift,spark:seriesRatio('revSustainers','gifts'),delta:revDelta(w,pw)-delta('gifts'),tag:'P2'})}
+          ${card({tier:'muted',label:'Revenue Concentration (top 1% of donors)',value:pct(concentration),explain:EX.revConc,spark:seriesRatio('revMajorGifts','revSustainers'),delta:delta('revMajorGifts')-revDelta(w,pw),tag:'P2'})}
+          ${card({tier:'muted',label:'Forecast attainment',value:pct(rev/(rev*1.03)),explain:EX.revForecast,spark:revSeries,delta:revDelta(w,pw),note:'Actual against budget forecast',tag:'P2'})}
+          ${card({tier:'muted',label:'Largest fund line',value:LINE_LABEL[revLines().sort((a,b)=>val(b,w)-val(a,w))[0]]||'—',
+            explain:'Which single fundraising source brings in the most money right now.',
+            note:money(Math.max(...revLines().map(k=>val(k,w)))),tag:'P2'})}
+        </div>
+        <div class="grid g2" style="margin-top:14px">
+          <div class="chartbox">
+            <h4>Revenue mix by fundraising channel${info(EX.revMix)}<span class="tag p2" style="margin-left:auto">P2</span></h4>
+            <div class="cb-d">Share of total membership revenue in the selected period.</div>
+            <div class="cwrap sm"><canvas id="ch-revmix"></canvas></div>
+          </div>
+          <div class="chartbox">
+            <h4>Forecast vs. actual by budget line${info(EX.revForecast)}<span class="tag p2" style="margin-left:auto">P2</span></h4>
+            <div class="cb-d">Budgeted expectation against what actually came in.</div>
+            <div class="cwrap sm"><canvas id="ch-forecast"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details class="more" style="margin-top:10px">
+      <summary>Donor counts &amp; segmentation — Priority 2<span class="cnt">3 metrics</span></summary>
+      <div class="more-body">
+        <div class="grid g3">
+          ${card({tier:'muted',label:'Vehicle Donations',value:num(val('vehicleDonations',w)),explain:EX.vehicle,spark:series('vehicleDonations'),delta:delta('vehicleDonations'),note:`${money(val('revVehicle',w))} raised`,tag:'P2'})}
+          ${card({tier:'muted',label:'Recaptured Donor Rate',value:pct(recapRate),explain:EX.recapRate,spark:series('recapturedDonors'),delta:delta('recapturedDonors'),tag:'P2'})}
+          ${card({tier:'muted',label:'Known Audience Size',value:num(val('knownAudience',w)),explain:EX.knownSize,spark:series('knownAudience'),delta:delta('knownAudience'),note:'Allegiance + Mailchimp + Eventbrite, de-duplicated',tag:'P2'})}
+        </div>
+      </div>
+    </details>
+
+    <details class="more" style="margin-top:10px">
+      <summary>Retention — Priority 2<span class="cnt">1 metric</span></summary>
+      <div class="more-body">
+        <div class="grid g2">
+          ${card({tier:'muted',label:'Voluntary vs. Payment-Decline Churn',value:pct(.022)+' / '+pct(.019),explain:EX.churnSplit,spark:series('sustCancel'),delta:delta('sustCancel')-delta('sustBadAccount'),
+            note:'Left voluntarily / lost to a failed card',tag:'P2'})}
+          <div class="chartbox">
+            <h4>Why sustainers leave${info(EX.churnSplit)}<span class="tag p2" style="margin-left:auto">P2</span></h4>
+            <div class="cb-d">Roughly half of all sustainer loss is a card problem, not a decision — which makes it fixable.</div>
+            <div class="cwrap sm"><canvas id="ch-churn"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </details>
+  </section>`;
+}
+function membershipCharts(){
+  const w=window_(), lines=revLines();
+  const b0=buckets(lines[0]||'revSustainers',w);
+  const labs=b0.map(x=>x.label);
+
+  /* stacked revenue by fund line */
+  mkChart('ch-revline',{type:'bar',data:{labels:labs,datasets:lines.map((k,i)=>({
+      label:LINE_LABEL[k],data:buckets(k,w).map(x=>x.v),backgroundColor:BRAND[i%BRAND.length],borderRadius:3,maxBarThickness:40
+    }))},
+    options:baseOpts({plugins:{legend:{display:true,position:'top',align:'end',labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:11},color:'#6b7682'}},
+      tooltip:{backgroundColor:'#16202b',padding:10,cornerRadius:7,usePointStyle:true,boxWidth:8,boxHeight:8,callbacks:{label:c=>' '+c.dataset.label+': '+money(c.parsed.y)}}},
+      scales:{x:{stacked:true,grid:{display:false},border:{color:GRIDC},ticks:{color:'#97a1ac',font:{size:10.5},maxRotation:0,autoSkipPadding:10}},
+              y:{stacked:true,grid:{color:GRIDC},border:{display:false},ticks:{color:'#97a1ac',font:{size:10.5},callback:v=>money(v)}}}})});
+
+  /* total revenue this period vs last year */
+  const cur=labs.map((_,i)=>lines.reduce((s,k)=>s+buckets(k,w)[i].v,0));
+  const yw=yoyWindow();
+  const prevB=lines.length?buckets(lines[0],yw):[];
+  const prev=prevB.map((_,i)=>lines.reduce((s,k)=>s+(buckets(k,yw)[i]||{v:0}).v,0));
+  mkChart('ch-revtrend',{type:'line',data:{labels:labs,datasets:[
+    {label:'This period',data:cur,borderColor:'#0A6EF0',backgroundColor:'rgba(10,110,240,.10)',fill:true,borderWidth:2.4,pointRadius:0,tension:.28},
+    {label:'Same period last year',data:prev,borderColor:'#c3cad3',borderWidth:1.8,borderDash:[5,4],pointRadius:0,tension:.28,fill:false},
+  ]},options:baseOpts({plugins:{legend:{display:true,position:'top',align:'end',labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:11.5},color:'#6b7682'}},
+    tooltip:{backgroundColor:'#16202b',padding:10,cornerRadius:7,usePointStyle:true,boxWidth:8,boxHeight:8,callbacks:{label:c=>' '+c.dataset.label+': '+money(c.parsed.y)}}},
+    scales:{x:{grid:{display:false},border:{color:GRIDC},ticks:{color:'#97a1ac',font:{size:10.5},maxRotation:0,autoSkipPadding:10}},
+            y:{grid:{color:GRIDC},border:{display:false},ticks:{color:'#97a1ac',font:{size:10.5},callback:v=>money(v)}}}})});
+
+  /* sustainer movement — gains up, losses down */
+  const bl=buckets('sustNew',w).map(x=>x.label);
+  const contin=buckets('sustainers',w).map(x=>x.v);
+  mkChart('ch-susttrend',{type:'bar',data:{labels:bl,datasets:[
+    {label:'New',        data:buckets('sustNew',w).map(x=>x.v),        backgroundColor:'#46D228',borderRadius:3,stack:'g',maxBarThickness:38},
+    {label:'Upgrade',    data:buckets('sustUpgrade',w).map(x=>x.v),    backgroundColor:'#0FB5A0',borderRadius:3,stack:'g',maxBarThickness:38},
+    {label:'Downgrade',  data:buckets('sustDowngrade',w).map(x=>-x.v), backgroundColor:'#F0A50A',borderRadius:3,stack:'g',maxBarThickness:38},
+    {label:'Cancelled',  data:buckets('sustCancel',w).map(x=>-x.v),    backgroundColor:'#C0392B',borderRadius:3,stack:'g',maxBarThickness:38},
+    {label:'Bad account',data:buckets('sustBadAccount',w).map(x=>-x.v),backgroundColor:'#E27C72',borderRadius:3,stack:'g',maxBarThickness:38},
+    {label:'Continuous sustainers',data:contin,type:'line',borderColor:'#645AFA',borderWidth:2,pointRadius:0,tension:.3,yAxisID:'y1',fill:false},
+  ]},options:baseOpts({plugins:{legend:{display:true,position:'top',align:'end',labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:11},color:'#6b7682'}},
+    tooltip:{backgroundColor:'#16202b',padding:10,cornerRadius:7,usePointStyle:true,boxWidth:8,boxHeight:8,callbacks:{label:c=>' '+c.dataset.label+': '+num(Math.abs(c.parsed.y))}}},
+    scales:{x:{stacked:true,grid:{display:false},border:{color:GRIDC},ticks:{color:'#97a1ac',font:{size:10.5},maxRotation:0,autoSkipPadding:10}},
+            y:{stacked:true,grid:{color:GRIDC},border:{display:false},ticks:{color:'#97a1ac',font:{size:10.5},callback:v=>num(Math.abs(v))}},
+            y1:{position:'right',grid:{display:false},border:{display:false},ticks:{color:'#645AFA',font:{size:10.5},callback:v=>num(v)}}}})});
+
+  /* P2 charts live inside <details> — Chart.js sizes them fine once opened,
+     and rendering them up front keeps the expander instant. */
+  const mixLabels=lines.map(k=>LINE_LABEL[k]);
+  mkChart('ch-revmix',{type:'doughnut',data:{labels:mixLabels,datasets:[{data:lines.map(k=>val(k,w)),backgroundColor:BRAND,borderColor:'#fff',borderWidth:2,hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',animation:{duration:240},
+      plugins:{legend:{display:true,position:'right',labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:11.5},color:'#39424c',padding:9}},
+        tooltip:{backgroundColor:'#16202b',padding:10,cornerRadius:7,usePointStyle:true,boxWidth:8,boxHeight:8,
+          callbacks:{label:c=>{const t=c.dataset.data.reduce((a,b)=>a+b,0);return ' '+c.label+': '+money(c.parsed)+' ('+nf(c.parsed/t*100,1)+'%)';}}}}}});
+
+  const fc=lines.map(k=>val(k,w)*(1+((hashSeed(k)%23)-11)/100));  // synthetic budget line
+  mkChart('ch-forecast',{type:'bar',data:{labels:mixLabels,datasets:[
+    {label:'Forecast',data:fc,backgroundColor:'#d9dfe6',borderRadius:3,maxBarThickness:26},
+    {label:'Actual',  data:lines.map(k=>val(k,w)),backgroundColor:'#0A6EF0',borderRadius:3,maxBarThickness:26},
+  ]},options:baseOpts({indexAxis:'y',
+    plugins:{legend:{display:true,position:'top',align:'end',labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:11},color:'#6b7682'}},
+      tooltip:{backgroundColor:'#16202b',padding:10,cornerRadius:7,usePointStyle:true,boxWidth:8,boxHeight:8,callbacks:{label:c=>' '+c.dataset.label+': '+money(c.parsed.x)}}},
+    scales:{x:{grid:{color:GRIDC},border:{display:false},ticks:{color:'#97a1ac',font:{size:10.5},callback:v=>money(v)}},
+            y:{grid:{display:false},border:{color:GRIDC},ticks:{color:'#6b7682',font:{size:11}}}}})});
+
+  mkChart('ch-churn',{type:'bar',data:{labels:bl,datasets:[
+    {label:'Voluntary cancellation',data:buckets('sustCancel',w).map(x=>x.v),backgroundColor:'#C0392B',borderRadius:3,stack:'c',maxBarThickness:32},
+    {label:'Payment decline',data:buckets('sustBadAccount',w).map(x=>x.v),backgroundColor:'#F0A50A',borderRadius:3,stack:'c',maxBarThickness:32},
+  ]},options:baseOpts({plugins:{legend:{display:true,position:'top',align:'end',labels:{boxWidth:9,boxHeight:9,usePointStyle:true,font:{size:11},color:'#6b7682'}},
+    tooltip:{backgroundColor:'#16202b',padding:10,cornerRadius:7,usePointStyle:true,boxWidth:8,boxHeight:8,callbacks:{label:c=>' '+c.dataset.label+': '+num(c.parsed.y)}}},
+    scales:{x:{stacked:true,grid:{display:false},border:{color:GRIDC},ticks:{color:'#97a1ac',font:{size:10.5},maxRotation:0,autoSkipPadding:10}},
+            y:{stacked:true,grid:{color:GRIDC},border:{display:false},ticks:{color:'#97a1ac',font:{size:10.5},callback:v=>num(v)}}}})});
+}
+
+/* ================================================================
+   TAB 4 — UNDERWRITING (intentional Coming Soon)
+   ================================================================ */
+function tabUnderwriting(){
+  return `
+  <div class="soon-hero">
+    <div class="soon-badge">Discovery begins October</div>
+    <h2>Underwriting metrics — coming soon</h2>
+    <p>There is no agreed metrics framework for underwriting yet. Rather than invent one, this tab stays
+       deliberately empty until the discovery project defines what should be measured, where it comes from,
+       and who owns it. The cards below are conversation starters, not placeholders waiting for data.</p>
+  </div>
+  <div class="grid g3">
+    ${tbdCard({label:'Sponsorship Revenue',explain:'Income from business sponsors — what it would take to measure this is part of the October discovery work.',note:'Illustrative — definition not yet agreed'})}
+    ${tbdCard({label:'Active Sponsors',explain:'How many businesses are currently sponsoring us — no agreed definition of “active” exists yet.',note:'Illustrative — definition not yet agreed'})}
+    ${tbdCard({label:'Spot Inventory Utilization',explain:'What share of our available sponsorship slots are actually sold — we do not track inventory centrally today.',note:'Illustrative — definition not yet agreed'})}
+  </div>
+  <p class="sec-d" style="margin-top:20px;text-align:center">
+    Filters are switched off on this tab on purpose: there is nothing here to filter.
+  </p>`;
+}
+
+/* ================================================================
+   SHELL
+   ================================================================ */
+const TABS={leadership:'Leadership',audience:'Audience',membership:'Membership',underwriting:'Underwriting'};
+function renderTabs(){
+  document.getElementById('tabs').innerHTML=Object.keys(TABS).map(k=>
+    `<button data-tab="${k}" class="${F.tab===k?'on':''}">${TABS[k]}</button>`).join('');
+  document.getElementById('tabs').querySelectorAll('button').forEach(b=>
+    b.addEventListener('click',()=>{F.tab=b.dataset.tab; if(F.tab==='audience') F.sub=F.sub||'overview'; render();}));
+}
+function render(){
+  destroyCharts();
+  renderKpiStrip();
+  renderFilters();
+  renderTabs();
+  const main=document.getElementById('main');
+  main.innerHTML = F.tab==='leadership'   ? tabLeadership()
+                 : F.tab==='audience'     ? tabAudience()
+                 : F.tab==='membership'   ? tabMembership()
+                 : tabUnderwriting();
+  if(F.tab==='audience'){
+    document.getElementById('subtabs').querySelectorAll('button').forEach(b=>
+      b.addEventListener('click',()=>{F.sub=b.dataset.sub;render();}));
+  }
+  // charts after DOM is in place
+  requestAnimationFrame(()=>{
+    if(F.tab==='audience')        audienceCharts();
+    else if(F.tab==='membership') membershipCharts();
+  });
+  // tap-to-toggle tooltips for touch/trackpad users
+  main.querySelectorAll('.i').forEach(el=>el.addEventListener('click',e=>{
+    e.stopPropagation();
+    document.querySelectorAll('.i.open').forEach(o=>{if(o!==el)o.classList.remove('open');});
+    el.classList.toggle('open');
+  }));
+}
+document.addEventListener('click',()=>document.querySelectorAll('.i.open').forEach(o=>o.classList.remove('open')));
+document.getElementById('kpistrip').addEventListener('click',e=>{
+  const i=e.target.closest('.i'); if(!i) return;
+  e.stopPropagation();
+  document.querySelectorAll('.i.open').forEach(o=>{if(o!==i)o.classList.remove('open');});
+  i.classList.toggle('open');
+});
+render();
+</script>
+</body>
+</html>
