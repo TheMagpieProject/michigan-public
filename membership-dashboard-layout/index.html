@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Membership Dashboard Layout</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Condensed:wght@700&family=Roboto+Mono&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+/* Styles copied from the existing "DRAFT MP Membership dashboard MVP"
+   Data Studio report: white canvas on grey, rounded white cards with a
+   soft shadow, uppercase grey scorecard labels, green/red comparison
+   chips, the orange DRAFT pill and the red dashed data banner. */
+:root{
+  --ink:#202124; --ink2:#3c4043; --muted:#5f6368; --muted2:#80868b;
+  --line:#dadce0; --line2:#e8eaed; --page:#e9ecef;
+  --blue:#1a62e0; --cur:#2f6ae0; --cmp:#a9aeb4;
+  --green:#188038; --red:#d93025;
+  --shadow:0 1px 2px rgba(60,64,67,.16),0 2px 6px 1px rgba(60,64,67,.09);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Roboto,Arial,sans-serif;color:var(--ink);background:var(--page);font-size:14px;-webkit-font-smoothing:antialiased}
+
+/* ---- mockup-only chrome (NOT part of the Data Studio report) ---- */
+.mock{background:#202124;color:#bdc1c6;font-size:12.5px}
+.mock .in{max-width:1320px;margin:0 auto;padding:9px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.mock b{color:#fff;font-weight:500}
+.sw{margin-left:auto;display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none;color:#e8eaed}
+.tg{width:34px;height:18px;border-radius:9px;background:#5f6368;position:relative;transition:background .15s}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+body.notes .tg{background:#8ab4f8} body.notes .tg::after{left:18px}
+
+/* ---- Data Studio viewer: report name + page navigation set to "Tab" ---- */
+.appbar{background:#fff;border-bottom:1px solid var(--line)}
+.appbar .in{max-width:1320px;margin:0 auto;padding:0 20px}
+.rname{font-size:18px;color:var(--ink);padding:13px 0 0}
+.tabs{display:flex;gap:2px;overflow-x:auto}
+.tabs button{font:500 14px Roboto,Arial,sans-serif;color:var(--muted);background:none;border:0;padding:12px 16px 10px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.tabs button:hover{color:var(--ink)}
+.tabs button.on{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* ---- report canvas ---- */
+.wrap{max-width:1320px;margin:22px auto 0;padding:0 20px}
+.canvas{background:#fff;box-shadow:var(--shadow);padding:26px 40px 30px;position:relative}
+.hdr{display:grid;grid-template-columns:auto 1fr auto;gap:26px;align-items:start;padding-bottom:16px;border-bottom:2px solid var(--line2)}
+.logo{height:60px;display:block}
+.logo-fb{font:700 26px Roboto;line-height:1.05}
+.tblock{display:flex;gap:18px;align-items:flex-start}
+.pill{margin-top:8px;background:#fde7b0;border:1.5px solid #f2b450;color:#e8710a;border-radius:16px;padding:6px 16px;font:500 12px Roboto;letter-spacing:.6px}
+.title{font:700 33px/1.1 Roboto;letter-spacing:-.2px}
+.title span{color:var(--blue)}
+.subt{color:var(--muted);font-size:14.5px;margin-top:7px}
+.hctl{display:flex;flex-direction:column;gap:10px;align-items:stretch;min-width:300px}
+
+/* controls (drop-down list, dimension control, date range control) */
+.ctl{position:relative;display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:4px;padding:7px 10px 7px 12px;background:#fff;font-size:13px;color:var(--ink2);cursor:pointer;min-width:148px;justify-content:space-between;user-select:none}
+.ctl:hover{border-color:#bdc1c6}
+.ctl .k{color:var(--muted)} .ctl .v{color:var(--ink);font-weight:500}
+.ctl .car{color:var(--muted);font-size:10px}
+.ctl.date{padding:15px 18px;border-radius:6px;box-shadow:var(--shadow);border-color:#eceff1;font-size:16.5px;color:var(--ink2)}
+.ctl.date .v{font-weight:400}
+.ctl.param{border-color:#aecbfa;background:#f4f8fe}
+.menu{display:none;position:absolute;top:calc(100% + 4px);left:0;min-width:100%;background:#fff;border-radius:4px;box-shadow:0 2px 6px rgba(60,64,67,.3),0 6px 16px rgba(60,64,67,.15);padding:6px 0;z-index:60;max-height:360px;overflow:auto;cursor:default}
+.ctl.right .menu{left:auto;right:0}
+.ctl.open .menu,.omenu.open{display:block}
+.it{padding:8px 14px;white-space:nowrap;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--ink2);cursor:pointer}
+.it:hover{background:#f1f3f4}
+.it.sel{color:var(--blue);font-weight:500}
+.it .hint{color:var(--muted2);font-size:11.5px;margin-left:auto;padding-left:18px;font-weight:400}
+.mhead{padding:6px 14px 8px;font-size:11.5px;color:var(--muted2);border-bottom:1px solid var(--line2);margin-bottom:4px;white-space:normal;max-width:300px}
+.cb{width:15px;height:15px;border:2px solid var(--muted);border-radius:2px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;line-height:1;flex:0 0 auto}
+.it.sel .cb{background:var(--blue);border-color:var(--blue);color:#fff}
+.frow{display:flex;flex-wrap:wrap;gap:10px;padding:14px 0 2px;align-items:center}
+.frow .lbl{font-size:12px;color:var(--muted2);margin-right:2px}
+
+.banner{margin:18px auto 4px;width:max-content;max-width:100%;border:3px dashed #d9453b;border-radius:14px;padding:5px 22px;font:700 25px "Roboto Condensed",Roboto;color:#d9453b;letter-spacing:.3px;text-align:center}
+
+/* sections, text boxes, rectangles */
+.sec{margin-top:26px}
+.sec-t{font:700 15px Roboto;color:var(--ink)}
+.sec-d{color:var(--muted);font-size:13px;margin:4px 0 12px}
+.pctl{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin:14px 0 -6px}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stack{display:flex;flex-direction:column;gap:16px}
+.bundle{background:#f8f9fa;border:1px solid var(--line2);border-radius:12px;padding:12px 12px 12px}
+.bundle-t{font:500 13px Roboto;color:var(--ink2);margin:0 0 10px 2px}
+
+/* scorecards */
+.sc{position:relative;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:13px 16px 12px;min-width:0}
+.sc-lab{font-size:12px;letter-spacing:.3px;color:var(--muted);text-transform:uppercase;line-height:1.3}
+.sc.xl .sc-lab{font-size:15.5px;letter-spacing:.2px}
+.sc-cap{font-size:11.5px;color:var(--muted2);margin-top:2px}
+.sc-val{font-size:26px;color:var(--ink);margin-top:4px;font-variant-numeric:tabular-nums;line-height:1.15}
+.sc.xl .sc-val{font-size:42px;line-height:1.1;margin-top:6px}
+.sc-delta{font-size:12px;margin-top:4px;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.sc.xl .sc-delta{font-size:17px}
+.up{color:var(--green)} .dn{color:var(--red)} .flat,.na{color:var(--muted)}
+.sc-delta span{color:var(--muted)}
+.spark{display:block;width:100%;height:34px;margin-top:8px}
+
+/* chart cards */
+.card{position:relative;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:12px 16px 12px;min-width:0}
+.ch-title{font:500 14px Roboto;color:var(--ink);padding-right:96px}
+.ch-sub{font-size:12px;color:var(--muted);margin-top:2px;padding-right:96px}
+.ch-body{position:relative;margin-top:8px}
+.hicons{position:absolute;top:7px;right:8px;display:flex;gap:1px;opacity:0;transition:opacity .12s}
+.card:hover .hicons,.hicons.keep{opacity:1}
+.hicon{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer;position:relative}
+.hicon:hover{background:#f1f3f4}
+.hicon.active{color:var(--blue)}
+.hicon svg{width:18px;height:18px;pointer-events:none}
+.omenu{display:none;position:absolute;top:34px;right:0;min-width:230px;background:#fff;border-radius:4px;box-shadow:0 2px 6px rgba(60,64,67,.3),0 6px 16px rgba(60,64,67,.15);padding:6px 0;z-index:40}
+
+/* bullet chart */
+.bullet{padding:22px 4px 4px}
+.bl-track{position:relative;height:34px;border-radius:2px;overflow:visible}
+.bl-band{position:absolute;top:0;bottom:0;left:0}
+.bl-bar{position:absolute;top:11px;height:12px;left:0;background:var(--cur)}
+.bl-tgt{position:absolute;top:2px;bottom:2px;width:3px;background:#202124;margin-left:-1px}
+.bl-ax{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-top:6px}
+.bl-key{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:12px;color:var(--ink2)}
+.bl-key i{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin-right:6px}
+.bl-num{display:flex;gap:28px;margin-top:14px}
+.bl-num div{font-size:12px;color:var(--muted)} .bl-num b{display:block;font:400 22px Roboto;color:var(--ink);margin-top:2px}
+
+/* tables & pivot */
+.tblwrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{background:#f8f9fa;color:var(--ink2);font-weight:500;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th.r,.tbl td.r{text-align:right}
+.tbl td{padding:7px 10px;border-bottom:1px solid #f1f3f4;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tbl td.rn{color:var(--muted2);width:30px}
+.tbl tr.sub td{color:var(--muted)}
+.tbl tr.sub td.nm{padding-left:30px}
+.bar{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end;width:100%}
+.bar i{display:block;height:12px;background:#8ab4f8}
+.sortc{color:var(--muted2);font-size:9px}
+.tfoot{display:flex;justify-content:flex-end;gap:14px;color:var(--muted);font-size:12px;padding:8px 6px 0}
+.exp{display:inline-flex;width:16px;height:16px;border:1px solid var(--muted2);border-radius:2px;align-items:center;justify-content:center;font-size:12px;line-height:1;margin-right:8px;cursor:pointer;color:var(--muted)}
+
+.foot{margin-top:28px;padding-top:12px;border-top:1px solid var(--line2);color:var(--muted);font-size:11.5px;line-height:1.55}
+.updated{max-width:1320px;margin:6px auto 0;padding:0 20px;color:var(--muted2);font-size:11px}
+
+/* build notes (mockup-only overlay) */
+.bn{display:none;margin-top:9px;font:11px/1.45 "Roboto Mono",monospace;color:#174ea6;background:#e8f0fe;border-radius:4px;padding:4px 7px}
+body.notes .bn{display:block}
+.how{max-width:1320px;margin:22px auto 40px;padding:0 20px}
+.how .box{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px 22px;color:var(--ink2);font-size:13.5px;line-height:1.55}
+.how h3{margin:0 0 8px;font:500 15px Roboto;color:var(--ink)}
+.how ol{margin:0;padding-left:20px}
+.how li{margin:5px 0}
+.how code{font:12px "Roboto Mono",monospace;background:#f1f3f4;padding:1px 4px;border-radius:3px}
+
+@media(max-width:1060px){
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hdr{grid-template-columns:1fr}
+  .hctl{min-width:0}
+}
+@media(max-width:700px){
+  .g4,.g3,.g2{grid-template-columns:1fr}
+  .grid>[style*="grid-column"]{grid-column:auto!important}
+  .canvas{padding:18px 16px 22px}
+  .wrap,.how,.appbar .in,.mock .in{padding-left:12px;padding-right:12px}
+  .tblock{flex-direction:column;gap:8px}
+  .title{font-size:26px}
+  .sc.xl .sc-val{font-size:34px}
+  .banner{font-size:17px}
+}
+</style>
+</head>
+<body>
+
+<div class="mock"><div class="in">
+  <span><b>Layout proposal.</b> All numbers are illustrative. Everything inside the white report canvas is a standard Data Studio chart, control, shape or text box.</span>
+  <span class="sw" id="notesToggle" role="switch" aria-checked="false" tabindex="0"><span class="tg"></span>Build notes</span>
+</div></div>
+
+<div class="appbar"><div class="in">
+  <div class="rname">MP Membership dashboard</div>
+  <nav class="tabs" id="tabs"></nav>
+</div></div>
+
+<div class="wrap"><div class="canvas">
+  <div class="hdr">
+    <div class="tblock">
+      <img class="logo" alt="Michigan Public"
+           src="https://npr-brightspot.s3.amazonaws.com/a6/b7/b9517b9443259c15867f61671134/mp-homepage-header.png"
+           onerror="this.outerHTML='<div class=\'logo-fb\'>Michigan<br>Public</div>'">
+      <div class="pill">DRAFT</div>
+    </div>
+    <div>
+      <div class="title">Membership Dashboard <span>Layout</span></div>
+      <div class="subt">Allegiance extract · data through Aug 31, 2026 · legacy TV excluded</div>
+    </div>
+    <div class="hctl" id="hctl"></div>
+  </div>
+  <div class="frow" id="frow"></div>
+  <div class="banner">ILLUSTRATIVE DATA — LAYOUT PROPOSAL, NOT REAL FIGURES</div>
+  <div id="page"></div>
+  <div class="foot" id="foot"></div>
+</div></div>
+<div class="updated">Data Last Updated: illustrative</div>
+
+<div class="how"><div class="box">
+  <h3>How this would be built in Data Studio</h3>
+  <ol>
+    <li><b>One BigQuery custom query feeds every chart.</b> It reads the selected dates (<code>@DS_START_DATE</code>, <code>@DS_END_DATE</code>) and the <b>Compare to</b> parameter. It returns transactions for both windows, each tagged <code>current</code> or <code>comparison</code>, with comparison dates shifted onto the matching current dates.</li>
+    <li><b>Scorecards</b> use comparison type <b>Metric</b> against the comparison version of the same field, so every card keeps the always-on chip. <b>Line charts</b> plot two metrics on the shared, aligned dates. Viewers pick the comparison window from the Compare to drop-down; Data Studio's own date-comparison setting is editor-only.</li>
+    <li><b>No time words in labels.</b> Each metric is computed for whatever dates are selected, in one of three ways: a total over the dates (revenue, donors, new donors); a status at the end of the dates (sustainers, known audience, 13-month retention), captioned "at end of selected dates"; or a cohort rate that looks back one year by definition (second-year and multiyear retention).</li>
+    <li><b>Detail is tucked away natively:</b> pages as tabs, optional metrics in the chart header (hover a chart), drill-down on Revenue by channel, and expand/collapse rows in the Data tables pivot. Viewers cannot collapse sections on a page, so nothing here pretends to.</li>
+    <li><b>DMA</b> comes from donor ZIP through a ZIP-to-DMA lookup in BigQuery. It is a filter and a bar chart, not a map: Data Studio's Geo chart only accepts DMA from Google Analytics sources.</li>
+    <li><b>Data dependencies:</b> Age and Gender need GivingDNA; Acquisition channel and full Known audience need the Allegiance–Mailchimp de-dup; forecast needs Colleen's forecast loaded to BigQuery; retention, decline and sustainer movement need their separate Allegiance reports.</li>
+  </ol>
+</div></div>
+
+<script>
+"use strict";
+/* ==================================================================
+   Membership Dashboard — layout proposal, ILLUSTRATIVE data only.
+   The synthetic model below exists so controls visibly work; none of
+   its numbers come from Michigan Public's systems.
+   ================================================================== */
+
+/* ---------- deterministic synthetic data ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const rnd=mulberry32(20261005);
+const jit=p=>1+(rnd()-0.5)*2*p;
+
+const NM=38, LAST=NM-1;                       // Jul 2023 .. Aug 2026
+const MONTHS=Array.from({length:NM},(_,i)=>{const d=new Date(2023,6+i,1);return{y:d.getFullYear(),m:d.getMonth()};});
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fyOf=i=>MONTHS[i].m>=6?MONTHS[i].y+1:MONTHS[i].y;   // fiscal year Jul–Jun
+const fqOf=i=>Math.floor(((MONTHS[i].m+6)%12)/3)+1;      // Jul–Sep = Q1
+const mLabel=i=>MN[MONTHS[i].m]+' '+MONTHS[i].y;
+
+// calendar-month seasonality (Jan..Dec): fall drive Sep, year-end Dec, spring drive Mar, FYE Jun
+const SEA={
+  oneTime:[.9,.8,2.6,1,.9,1.8,.8,.8,3.2,1.2,1.4,4.5],
+  onair:[1,1,5,1,1,2,1,1,6,1.2,1,8],
+  mail:[1,1,1,1.3,1,1.5,1,1,1,1,2.5,3],
+  major:[1,1,1,1,1,6,1,1,1,1,8,4],
+  digital:[1,1,1.8,1,1,1.6,1,1,2,1,1,3.5],
+  news:[1,1,1,1,1,1,1,1,1,1,1,2],
+  newSust:[1,1,2.2,1,1,1.4,1,1,2.2,1.1,1.1,2.2],
+  web:[1,1,2.4,1,1,1.6,1,1,2.8,1.1,1.2,3.2]
+};
+
+const CH=[
+ {key:'sustainers',label:'Sustainers',color:'#2266e8',bds:[['Sustainers',.82],['Sustainers Add',.08],['Sustainers Upgrade',.06],['Sustainers Recap',.04]]},
+ {key:'onair',label:'On-Air',color:'#36a62e',bds:[['Winter Drive',.33],['Fall Drive',.31],['Spring Drive',.2],['FYE Campaign',.1],['Public Media Giving Days',.06]]},
+ {key:'mail',label:'Direct Mail',color:'#6a5cf2',bds:[['Renewal Mailings',.46],['Acquisition Mailing',.2],['Add Gift Mailing',.2],['Lapsed Mailing',.14]]},
+ {key:'major',label:'Major Gifts',color:'#3399c4',bds:[['Major Donor',.72],['Mid Level',.2],['Match',.08]]},
+ {key:'vehicle',label:'Vehicle Donations',color:'#8fb6f5',bds:[['Vehicle Donations',1]]},
+ {key:'other',label:'Other',color:'#9ddc8e',bds:[['Planned Gift',.36],['Memorial',.24],['Events',.22],['Needs Review',.1],['Merch',.08]]},
+ {key:'digital',label:'Digital',color:'#b0a8f5',bds:[['Digital',.52],['Google Search',.2],['NPR Platforms',.18],['Donor Portal',.1]]},
+ {key:'newsletters',label:'Newsletters',color:'#7ec8e0',bds:[['Newsletter',1]]}
+];
+const DMA=[['Detroit',.56],['Grand Rapids-Kalamazoo-Battle Creek',.13],['Lansing',.09],['Flint-Saginaw-Bay City',.07],['Traverse City-Cadillac',.05],['Toledo',.02],['Marquette',.015],['South Bend-Elkhart',.01],['Alpena',.005],['Outside Michigan',.05]];
+const DMA_PERT=[.01,-.008,.006,-.012,.004,-.02,.009,-.015,.012,-.03];
+const AGE=[['18–34',.06],['35–44',.09],['45–54',.14],['55–64',.24],['65+',.41],['Unknown',.06]];
+const AGE_PERT=[-.08,-.04,-.01,.01,.03,0];
+const GENDER=[['Men',.43],['Women',.51],['Unknown',.06]];
+const ACQ=[['Newsletter sign-up',.38],['Donation (Allegiance)',.31],['On-air pledge',.12],['Events (Eventbrite)',.08],['Direct mail',.07],['Other',.04]];
+
+const M={};
+const KEYS=['sStart','sEnd','newS','cancel','bad','up','down','attempted','failed','oneTime','vehicleN','majorN','newDonors','newDonorsSust','recaptured','secondYear','multiyear','ret13n','ret13d','known','subs','views','starts','completes','gifts','expenses','lapsedPool'];
+KEYS.forEach(k=>M[k]=new Array(NM).fill(0));
+CH.forEach(c=>{M['rev_'+c.key]=new Array(NM).fill(0);M['fc_'+c.key]=new Array(NM).fill(0);});
+(function generate(){
+  let S=9600;
+  for(let i=0;i<NM;i++){
+    const cm=MONTHS[i].m, g=Math.pow(1.06,i/12), sStart=S;
+    const newS=Math.round(235*g*SEA.newSust[cm]*jit(.08));
+    const cancel=Math.round(S*.0085*jit(.15)), bad=Math.round(S*.0105*jit(.15));
+    const up=Math.round(S*.006*jit(.15)), down=Math.round(S*.0025*jit(.15));
+    S=S+newS-cancel-bad;
+    const attempted=Math.round((sStart+S)/2), dRate=.042+(rnd()-.5)*.008, failed=Math.round(attempted*dRate);
+    M.sStart[i]=sStart;M.sEnd[i]=S;M.newS[i]=newS;M.cancel[i]=cancel;M.bad[i]=bad;M.up[i]=up;M.down[i]=down;M.attempted[i]=attempted;M.failed[i]=failed;
+    const ot=Math.round(1500*g*SEA.oneTime[cm]*jit(.08)); M.oneTime[i]=ot;
+    M.rev_sustainers[i]=attempted*(1-dRate)*24*Math.pow(1.015,i/12);
+    M.rev_onair[i]=61000*g*SEA.onair[cm]*jit(.1);
+    M.rev_mail[i]=45000*Math.pow(.98,i/12)*SEA.mail[cm]*jit(.1);
+    M.rev_major[i]=30000*g*SEA.major[cm]*jit(.35);
+    M.rev_vehicle[i]=20000*jit(.15);
+    M.rev_other[i]=18000*jit(.3);
+    M.rev_digital[i]=30000*Math.pow(1.10,i/12)*SEA.digital[cm]*jit(.1);
+    M.rev_newsletters[i]=12000*Math.pow(1.14,i/12)*SEA.news[cm]*jit(.1);
+    CH.forEach(c=>{M['fc_'+c.key][i]=M['rev_'+c.key][i]*(1+.08*Math.sin(i*1.7+c.key.length))*jit(.05);});
+    M.vehicleN[i]=Math.round(M.rev_vehicle[i]/310);
+    M.majorN[i]=Math.max(1,Math.round(M.rev_major[i]/9500*jit(.2)));
+    const drive=SEA.oneTime[cm]>=1.8;
+    M.newDonors[i]=Math.round(ot*(drive?.34:.26)*jit(.08));
+    M.newDonorsSust[i]=Math.round(M.newDonors[i]*.28*jit(.1));
+    M.recaptured[i]=Math.round(ot*.09*jit(.1));
+    M.secondYear[i]=Math.round(ot*.055*jit(.1));
+    M.multiyear[i]=.62+(rnd()-.5)*.03;
+    M.ret13n[i]=.855+.006*(i/12)+(rnd()-.5)*.01;
+    M.ret13d[i]=.88+.006*(i/12)+(rnd()-.5)*.01;
+    M.known[i]=Math.round(186000*Math.pow(1.09,i/12)*jit(.004));
+    M.subs[i]=Math.round(92000*Math.pow(1.11,i/12)*jit(.004));
+    M.views[i]=Math.round(38000*g*SEA.web[cm]*jit(.08));
+    M.starts[i]=Math.round(M.views[i]*.12*jit(.06));
+    M.completes[i]=Math.round(M.starts[i]*.58*jit(.06));
+    M.gifts[i]=Math.round(attempted*(1-dRate)+ot*1.08+M.majorN[i]+M.vehicleN[i]);
+    let tot=0; CH.forEach(c=>tot+=M['rev_'+c.key][i]);
+    M.expenses[i]=tot*(.21+(rnd()-.5)*.03);
+    M.lapsedPool[i]=Math.round(24000*Math.pow(1.03,i/12));
+  }
+})();
+
+// Budget-description split for one month: on-air revenue belongs to whichever drive ran that month.
+const ONAIR_BY_MONTH={8:'Fall Drive',9:'Fall Drive',10:'Winter Drive',11:'Winter Drive',0:'Winter Drive',1:'Spring Drive',2:'Spring Drive',3:'Spring Drive',4:'FYE Campaign',5:'FYE Campaign'};
+function bdWeights(c,i){
+  if(c.key!=='onair')return c.bds;
+  const main=ONAIR_BY_MONTH[MONTHS[i].m];
+  return c.bds.map(([n])=>[n,main?(n===main?.8:n==='Public Media Giving Days'?.2:0):(n==='Public Media Giving Days'?1:0)]);
+}
+function bdRev(c,a,b,page){
+  const out={};c.bds.forEach(([n])=>out[n]=0);
+  for(let i=a;i<=b;i++){const r=compute(i,i,page);if(!r)continue;bdWeights(c,i).forEach(([n,w])=>{out[n]+=(r.rev[c.key]||0)*w;});}
+  return out;
+}
+
+/* ---------- report state ---------- */
+const RANGES=[
+  {key:'fytd',label:'Jul 1, 2026 - Aug 31, 2026',hint:'fiscal year to date',a:36,b:37},
+  {key:'l3',label:'Jun 1, 2026 - Aug 31, 2026',hint:'last 3 closed months',a:35,b:37},
+  {key:'l12',label:'Sep 1, 2025 - Aug 31, 2026',hint:'last 12 closed months',a:26,b:37},
+  {key:'fy26',label:'Jul 1, 2025 - Jun 30, 2026',hint:'FY26',a:24,b:35},
+  {key:'fy25',label:'Jul 1, 2024 - Jun 30, 2025',hint:'FY25',a:12,b:23}
+];
+const OPTS={
+  compare:[{v:'py',l:'Same period last year'},{v:'pp',l:'Previous period',hint:'same length, just before'}],
+  view:[{v:'month',l:'Month'},{v:'quarter',l:'Fiscal quarter'},{v:'fy',l:'Fiscal year'}],
+  status:[{v:'all',l:'All'},{v:'sust',l:'Sustainer'},{v:'one',l:'One-time'}],
+  channel:[{v:'all',l:'All'}].concat(CH.map(c=>({v:c.key,l:c.label}))),
+  dma:[{v:'all',l:'All'}].concat(DMA.map((d,i)=>({v:String(i),l:d[0]}))),
+  npr:[{v:'all',l:'All'},{v:'only',l:'NPR donors only'},{v:'ex',l:'Exclude NPR donors'}],
+  age:[{v:'all',l:'All'}].concat(AGE.map((d,i)=>({v:String(i),l:d[0]}))),
+  gender:[{v:'all',l:'All'}].concat(GENDER.map((d,i)=>({v:String(i),l:d[0]}))),
+  acq:[{v:'all',l:'All'}].concat(ACQ.map((d,i)=>({v:String(i),l:d[0]})))
+};
+const GIFT=[['standard','Standard gifts'],['major','Major gifts'],['vehicle','Vehicle donations'],['planned','Planned & memorial']];
+const DEFAULTS=()=>({range:'l12',compare:'py',view:'month',status:'all',channel:'all',dma:'all',npr:'all',age:'all',gender:'all',acq:'all',gift:new Set(GIFT.map(g=>g[0]))});
+const F=Object.assign(DEFAULTS(),{page:'overview'});
+const OPT={};        // optional metrics switched on, per chart
+const DRILL={};      // drill level, per chart
+const EXP=new Set(); // expanded pivot rows
+let OPEN=null;       // open menu id
+
+const curRange=()=>RANGES.find(r=>r.key===F.range);
+const offsetFor=cur=>F.compare==='py'?12:(cur.b-cur.a+1);
+
+/* ---------- metric engine (stands in for the BigQuery custom query) ---------- */
+function filt(page){
+  const di=F.dma==='all'?-1:+F.dma;
+  const geo=di<0?1:DMA[di][1];
+  const npr=F.npr==='all'?1:F.npr==='only'?.07:.93;
+  let demo=1, pert=(di<0?0:DMA_PERT[di])+(F.npr==='only'?-.015:0);
+  if(page==='donors'){
+    if(F.age!=='all'){demo*=AGE[+F.age][1];pert+=AGE_PERT[+F.age];}
+    if(F.gender!=='all')demo*=GENDER[+F.gender][1];
+  }
+  const acq=(page==='acquisition'&&F.acq!=='all')?ACQ[+F.acq][1]:1;
+  return{k:geo*npr*demo,geo,acq,pert};
+}
+function included(){
+  const m={}; CH.forEach(c=>m[c.key]=1);
+  const drop=k=>{delete m[k];};
+  if(F.channel!=='all')CH.forEach(c=>{if(c.key!==F.channel)drop(c.key);});
+  if(F.status==='sust')CH.forEach(c=>{if(c.key!=='sustainers')drop(c.key);});
+  if(F.status==='one')drop('sustainers');
+  if(!F.gift.has('major'))drop('major');
+  if(!F.gift.has('vehicle'))drop('vehicle');
+  if('other' in m){m.other=(F.gift.has('standard')?.4:0)+(F.gift.has('planned')?.6:0);if(!m.other)drop('other');}
+  if(!F.gift.has('standard'))['sustainers','onair','mail','digital','newsletters'].forEach(drop);
+  return m;
+}
+function compute(a,b,page){
+  if(a<0||b>LAST||a>b)return null;
+  const n=b-a+1, f=filt(page), inc=included();
+  const S=k=>{let s=0;for(let i=a;i<=b;i++)s+=M[k][i];return s;};
+  const r={n,rev:{},fc:{},bd:{}};
+  let total=0,fcTot=0,nonAll=0,nonInc=0,allRev=0;
+  CH.forEach(c=>{
+    const base=S('rev_'+c.key), fb=S('fc_'+c.key); allRev+=base;
+    const w=inc[c.key];
+    if(c.key!=='sustainers'){nonAll+=base;if(w!==undefined)nonInc+=base*w;}
+    const v=w===undefined?0:base*w*f.k, fv=w===undefined?0:fb*w*f.k;
+    r.rev[c.key]=v; r.fc[c.key]=fv; total+=v; fcTot+=fv;
+  });
+  r.total=total; r.fcTotal=fcTot;
+  const sustOK='sustainers' in inc, oneShare=nonAll?nonInc/nonAll:0;
+  const dedup=n===1?1:Math.pow(.86,Math.log2(n));
+  r.sustDonors=sustOK?(M.sEnd[b]+S('cancel')+S('bad'))*f.k:0;
+  r.oneUnique=S('oneTime')*dedup*oneShare*f.k;
+  r.donors=r.sustDonors+r.oneUnique;
+  const unf=(M.sEnd[b]+S('cancel')+S('bad'))+S('oneTime')*dedup, dk=unf?r.donors/unf:0;
+  r.sustainers=sustOK?M.sEnd[b]*f.k:0;
+  r.sustPct=r.donors?r.sustainers/r.donors:null;
+  r.newDonors=S('newDonors')*dk; r.recaptured=S('recaptured')*dk; r.secondYear=S('secondYear')*dk;
+  let prevNew=0; if(a-12>=0){for(let i=a-12;i<=b-12;i++)prevNew+=M.newDonors[i];}else prevNew=S('newDonors')*.97;
+  r.secondYearRate=S('secondYear')/prevNew*(1+f.pert);
+  r.multiyear=S('multiyear')/n*(1+f.pert);
+  r.recapRate=S('recaptured')/M.lapsedPool[b]*(1+f.pert);
+  r.majorN='major' in inc?S('majorN')*.85*f.k:0; r.majorRev=r.rev.major||0;
+  r.vehicleN='vehicle' in inc?S('vehicleN')*f.k:0; r.vehicleRev=r.rev.vehicle||0;
+  r.gifts=S('gifts')*dk; r.avgGift=r.gifts?total/r.gifts:null;
+  r.conc=total?Math.min(.85,.36+.95*(r.majorRev/total)):null;
+  r.startS=sustOK?M.sStart[a]*f.k:0; r.endS=r.sustainers;
+  ['newS','cancel','bad','up','down'].forEach(k=>r[k]=sustOK?S(k)*f.k:0);
+  r.decline=S('failed')/S('attempted')*(1-f.pert);
+  r.volShare=S('cancel')/(S('cancel')+S('bad'));
+  r.ret13n=M.ret13n[b]*(1+f.pert); r.ret13d=M.ret13d[b]*(1+f.pert);
+  const avgS=(M.sStart[a]+M.sEnd[b])/2, churn=(S('cancel')+S('bad'))/n/avgS;
+  r.ltv=(S('rev_sustainers')/n/avgS)/churn*(1+f.pert);
+  r.cpdr=S('expenses')/allRev*(1-f.pert);
+  r.known=M.known[b]*f.geo*f.acq; r.subs=M.subs[b]*f.geo;
+  r.subToDonor=r.known?(r.donors*f.acq)/r.known:null;
+  r.newSustRate=S('newDonorsSust')/S('newDonors')*(1+f.pert);
+  r.views=S('views')*f.geo; r.starts=S('starts')*f.geo; r.completes=S('completes')*f.geo;
+  r.formConv=r.views?r.completes/r.views:null;
+  return r;
+}
+
+/* ---------- formatting ---------- */
+const fM=v=>{if(v==null||!isFinite(v))return'—';const a=Math.abs(v);if(a>=1e6)return'$'+(v/1e6).toFixed(2)+'M';if(a>=1e4)return'$'+Math.round(v/1e3)+'K';if(a>=1e3)return'$'+(v/1e3).toFixed(1)+'K';return'$'+Math.round(v).toLocaleString('en-US');};
+const fC=v=>{if(v==null||!isFinite(v))return'—';const a=Math.abs(v);if(a>=1e6)return(v/1e6).toFixed(2)+'M';if(a>=1e4)return(v/1e3).toFixed(1)+'K';return Math.round(v).toLocaleString('en-US');};
+const fP=v=>v==null||!isFinite(v)?'—':(v*100).toFixed(1)+'%';
+const f$2=v=>v==null||!isFinite(v)?'—':'$'+v.toFixed(2);
+const f$0=v=>v==null||!isFinite(v)?'—':'$'+Math.round(v).toLocaleString('en-US');
+const fInt=v=>v==null||!isFinite(v)?'—':Math.round(v).toLocaleString('en-US');
+
+const MET={
+  revenue:{l:'Donation revenue',g:r=>r.total,f:fM},
+  donors:{l:'Donors',g:r=>r.donors,f:fC},
+  sustRev:{l:'Sustainer revenue',g:r=>r.rev.sustainers,f:fM},
+  sustainers:{l:'Sustainers',g:r=>r.sustainers,f:fC},
+  sustPct:{l:'Sustainers as % of donors',g:r=>r.sustPct,f:fP},
+  known:{l:'Known audience',g:r=>r.known,f:fC},
+  subs:{l:'Newsletter subscribers',g:r=>r.subs,f:fC},
+  subToDonor:{l:'Subscriber-to-donor ratio',g:r=>r.subToDonor,f:fP},
+  newDonors:{l:'New donors',g:r=>r.newDonors,f:fC},
+  recaptured:{l:'Recaptured donors',g:r=>r.recaptured,f:fC},
+  secondYear:{l:'Second-year donors',g:r=>r.secondYear,f:fC},
+  secondYearRate:{l:'Second-year retention',g:r=>r.secondYearRate,f:fP},
+  multiyear:{l:'Multiyear retention',g:r=>r.multiyear,f:fP},
+  recapRate:{l:'Recaptured donor rate',g:r=>r.recapRate,f:fP},
+  avgGift:{l:'Average gift',g:r=>r.avgGift,f:f$2},
+  conc:{l:'Revenue from top 10% of donors',g:r=>r.conc,f:fP,dir:-1},
+  majorN:{l:'Major gift donors',g:r=>r.majorN,f:fC},
+  majorRev:{l:'Major gift revenue',g:r=>r.majorRev,f:fM},
+  vehicleN:{l:'Vehicle donations',g:r=>r.vehicleN,f:fC},
+  vehicleRev:{l:'Vehicle donation revenue',g:r=>r.vehicleRev,f:fM},
+  ltv:{l:'Donor lifetime value',g:r=>r.ltv,f:f$0},
+  cpdr:{l:'Cost per dollar raised',g:r=>r.cpdr,f:f$2,dir:-1},
+  ret13n:{l:'Sustainer retention (#)',g:r=>r.ret13n,f:fP},
+  ret13d:{l:'Sustainer retention ($)',g:r=>r.ret13d,f:fP},
+  decline:{l:'Decline rate',g:r=>r.decline,f:fP,dir:-1},
+  volShare:{l:'Voluntary share of losses',g:r=>r.volShare,f:fP,dir:0},
+  newSustRate:{l:'New sustainer acquisition rate',g:r=>r.newSustRate,f:fP},
+  formConv:{l:'Donation form conversion',g:r=>r.formConv,f:fP},
+  newS:{l:'New sustainers',g:r=>r.newS,f:fC},
+  cancelled:{l:'Cancelled',g:r=>r.cancel,f:fC,dir:-1},
+  badAcct:{l:'Bad account',g:r=>r.bad,f:fC,dir:-1}
+};
+
+/* ---------- component builders (each maps to one Data Studio component) ---------- */
+const NOTE={
+  scXL:'Scorecard · comparison type: Metric (comparison field) · sparkline · compact numbers',
+  scMD:'Scorecard · comparison type: Metric (comparison field) · compact numbers',
+  scRev:'Scorecard · comparison type: Metric · reverse comparison colors (lower is better)',
+  ts:'Time series · 2 metrics: selected dates + comparison (dates aligned in the query)',
+  tsOpt:'Time series · 2 metrics + optional metrics (chart header) · comparison aligned in the query',
+  funnel:'Funnel chart · dimension: stage · metric: people',
+  wf:'Waterfall chart · dimension: step · metric: change (rows shaped in BigQuery)',
+  hbar:'Bar chart (horizontal) · 2 metrics: selected dates + comparison',
+  drill:'Bar chart (horizontal) · 2 metrics · drill-down: Channel → Budget description',
+  mix:'Bar chart · 100% stacked · dimension: window (selected / comparison) · breakdown: channel',
+  stack:'Column chart · stacked · dimension: date (View by) · breakdown: channel',
+  combo:'Combo chart · columns: actual · line: forecast',
+  bullet:'Bullet chart · metric: actual · target: forecast · ranges at 80/100/120% of forecast',
+  cluster:'Column chart · 3 metrics, not stacked',
+  pct100:'Column chart · 100% stacked · 2 metrics',
+  ref:'Time series · 2 metrics + reference line (target 4.0%)',
+  table:'Table · metric bars · conditional formatting on % change',
+  pivot:'Pivot table · heatmap · expand/collapse rows',
+  rect:'Rectangle + text box (groups related scorecards)'
+};
+function deltaOf(key,C,P){
+  const m=MET[key], v=C?m.g(C):null, pv=P?m.g(P):null;
+  if(v==null||pv==null||!isFinite(v)||!isFinite(pv)||pv===0)return null;
+  return (v-pv)/Math.abs(pv);
+}
+function chip(key,C,P,big){
+  const d=deltaOf(key,C,P), m=MET[key];
+  if(d==null)return`<div class="sc-delta na">No comparison data</div>`;
+  const flat=Math.abs(d)<.0005, dir=m.dir===undefined?1:m.dir;
+  const cls=flat||dir===0?'flat':((d>0)===(dir>0)?'up':'dn');
+  return`<div class="sc-delta ${cls}">${d>=0?'▲':'▼'} ${(Math.abs(d)*100).toFixed(1)}%${big?'<span>vs comparison period</span>':''}</div>`;
+}
+function spark(key,cur){
+  const vals=[];for(let i=cur.a;i<=cur.b;i++){const r=compute(i,i,F.page);vals.push(r?MET[key].g(r)||0:0);}
+  if(vals.length<2)vals.unshift(vals[0]);
+  const w=240,h=34,p=3,mn=Math.min(...vals),mx=Math.max(...vals)||1,rg=(mx-mn)||1;
+  const X=i=>p+i*(w-2*p)/(vals.length-1), Y=v=>h-p-(v-mn)/rg*(h-2*p);
+  const ln=vals.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
+  return`<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${ln} L${w-p} ${h} L${p} ${h} Z" fill="#2f6ae0" fill-opacity=".10"/><path d="${ln}" fill="none" stroke="#2f6ae0" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function sc(key,C,P,size,o={}){
+  const m=MET[key], big=size==='xl';
+  const note=o.note||(m.dir===-1?NOTE.scRev:big?NOTE.scXL:NOTE.scMD);
+  return`<div class="sc ${size}"${o.span?` style="grid-column:span ${o.span}"`:''}>
+    <div class="sc-lab">${o.label||m.l}</div>${o.cap?`<div class="sc-cap">${o.cap}</div>`:''}
+    <div class="sc-val">${m.f(C?m.g(C):null)}</div>${chip(key,C,P,big)}${big?spark(key,o.cur):''}
+    <div class="bn">${note}</div></div>`;
+}
+function secHead(t,d){return`<div class="sec"><div class="sec-t">${t}</div>${d?`<div class="sec-d">${d}</div>`:''}`;}
+const ICON={
+  opt:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>',
+  drill:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M11 4h2v12l5.5-5.5 1.42 1.42L12 19.84l-7.92-7.92L5.5 10.5 11 16V4z"/></svg>',
+  up:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"/></svg>',
+  sort:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 18h6v-2H3v2zM3 6v2h18V6H3zm0 7h12v-2H3v2z"/></svg>',
+  more:'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>'
+};
+function card(id,title,sub,note,o={}){
+  let icons='';
+  if(o.optional){
+    const on=OPT[id]||new Set();
+    icons+=`<span class="hicon${on.size?' active':''}" data-act="opt" data-id="${id}" title="Optional metrics">${ICON.opt}
+      <div class="omenu${OPEN==='opt-'+id?' open':''}"><div class="mhead">Optional metrics</div>${o.optional.map(k=>`<div class="it${on.has(k)?' sel':''}" data-opt="${id}|${k}"><span class="cb">${on.has(k)?'✓':''}</span>${MET[k].l}</div>`).join('')}</div></span>`;
+  }
+  if(o.drill)icons+=`<span class="hicon${DRILL[id]?' active':''}" data-act="drill" data-id="${id}" title="${DRILL[id]?'Drill up':'Drill down'}">${DRILL[id]?ICON.up:ICON.drill}</span>`;
+  icons+=`<span class="hicon" title="Sort">${ICON.sort}</span><span class="hicon" title="More">${ICON.more}</span>`;
+  const keep=OPEN==='opt-'+id?' keep':'';
+  return`<div class="card"${o.span?` style="grid-column:span ${o.span}"`:''}>
+    <div class="ch-title">${title}</div>${sub?`<div class="ch-sub">${sub}</div>`:''}
+    <div class="hicons${keep}">${icons}</div>
+    ${o.html?o.html:`<div class="ch-body" style="height:${o.h||220}px"><canvas id="${id}" aria-label="${title}" role="img"></canvas></div>`}
+    <div class="bn">${note}</div></div>`;
+}
+function pctCell(c,p,dir=1){
+  if(c==null||p==null||!p)return'<span class="flat">—</span>';
+  const d=(c-p)/Math.abs(p);const cls=Math.abs(d)<.0005||dir===0?'flat':((d>0)===(dir>0)?'pos':'neg');
+  return`<span class="${cls}">${d>=0?'+':''}${(d*100).toFixed(1)}%</span>`;
+}
+function table(cols,rows,o={}){
+  let h=`<div class="tblwrap"><table class="tbl"><thead><tr><th></th>${cols.map((c,i)=>`<th class="${c.r?'r':''}">${c.h}${i===(o.sortCol??1)?' <span class="sortc">▼</span>':''}</th>`).join('')}</tr></thead><tbody>`;
+  let n=0;rows.forEach(row=>{const sub=row.sub;if(!sub)n++;h+=`<tr class="${sub?'sub':''}"><td class="rn">${sub?'':n+'.'}</td>${row.cells.map((c,j)=>`<td class="${cols[j].r?'r':''}${j===0?' nm':''}">${c}</td>`).join('')}</tr>`;});
+  return h+`</tbody></table></div><div class="tfoot">1 - ${n} / ${n}<span>‹ &nbsp; ›</span></div>`;
+}
+const barCell=(v,max,fmt)=>`<span class="bar"><i style="width:${max?Math.max(2,Math.round(v/max*90)):0}px"></i>${fmt(v)}</span>`;
+
+/* ---------- Chart.js stand-ins for Data Studio charts ---------- */
+const SPECS=[], CHARTS={};
+const addChart=(id,fn)=>SPECS.push({id,fn});
+function buildCharts(){SPECS.splice(0).forEach(s=>{const el=document.getElementById(s.id);if(el&&window.Chart)CHARTS[s.id]=new Chart(el,s.fn());});}
+function destroyCharts(){for(const k in CHARTS){CHARTS[k].destroy();delete CHARTS[k];}}
+if(window.Chart){Chart.defaults.font.family='Roboto, Arial, sans-serif';Chart.defaults.font.size=11;Chart.defaults.color='#5f6368';}
+const TT={backgroundColor:'#fff',titleColor:'#202124',bodyColor:'#3c4043',borderColor:'#dadce0',borderWidth:1,padding:10,boxPadding:4,usePointStyle:false};
+function legend(line){return{display:true,position:'top',align:'center',labels:{boxWidth:line?22:12,boxHeight:line?2:12,color:'#3c4043',font:{size:12}}};}
+function axes(fmt,o={}){
+  const v={grid:{color:'#eef0f2'},border:{display:false},ticks:{color:'#5f6368',callback:x=>fmt(x)},beginAtZero:o.zero!==false,stacked:!!o.stacked};
+  const c={grid:{display:false},border:{color:'#dadce0'},ticks:{color:'#5f6368',maxRotation:0,autoSkipPadding:12},stacked:!!o.stacked};
+  if(o.max!=null)v.max=o.max;
+  return o.horizontal?{x:v,y:c}:{x:c,y:v};
+}
+function buckets(a,b){
+  const out=[];let cur=null;
+  for(let i=a;i<=b;i++){
+    const key=F.view==='month'?i:F.view==='quarter'?fyOf(i)*10+fqOf(i):fyOf(i);
+    if(!cur||cur.key!==key){cur={key,a:i,b:i,label:F.view==='month'?mLabel(i):F.view==='quarter'?`FY${String(fyOf(i)).slice(2)} Q${fqOf(i)}`:`FY${String(fyOf(i)).slice(2)}`};out.push(cur);}else cur.b=i;
+  }
+  return out;
+}
+function tsCfg(id,key,cur,off,o={}){
+  const bs=buckets(cur.a,cur.b), m=MET[key];
+  const curV=bs.map(x=>{const r=compute(x.a,x.b,F.page);return r?m.g(r):null;});
+  const cmpV=bs.map(x=>{const r=compute(x.a-off,x.b-off,F.page);return r?m.g(r):null;});
+  const pr=bs.length<=4?3:0;
+  const sets=[{label:o.label||m.l,data:curV,borderColor:'#2f6ae0',backgroundColor:'#2f6ae0',borderWidth:2.4,pointRadius:pr,tension:0},
+              {label:'Comparison period',data:cmpV,borderColor:'#a9aeb4',backgroundColor:'#a9aeb4',borderWidth:2,pointRadius:pr,tension:0}];
+  const extra=['#36a62e','#e8710a','#9334e6'];
+  [...(OPT[id]||[])].forEach((k,j)=>{sets.push({label:MET[k].l,data:bs.map(x=>{const r=compute(x.a,x.b,F.page);return r?MET[k].g(r):null;}),borderColor:extra[j%3],backgroundColor:extra[j%3],borderWidth:2,pointRadius:pr,tension:0});});
+  const cfg={type:'line',data:{labels:bs.map(x=>x.label),datasets:sets},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:180},interaction:{mode:'index',intersect:false},
+      plugins:{legend:legend(true),tooltip:{...TT,callbacks:{label:c=>' '+c.dataset.label+': '+m.f(c.parsed.y)}}},scales:axes(m.f,{zero:o.zero})}};
+  if(o.ref!=null){cfg.plugins=[refLine(o.ref,o.refLabel)];}
+  return cfg;
+}
+function refLine(val,label){return{id:'ref',afterDatasetsDraw(ch){const y=ch.scales.y.getPixelForValue(val),{left,right}=ch.chartArea,ctx=ch.ctx;ctx.save();ctx.strokeStyle='#d93025';ctx.setLineDash([5,4]);ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#d93025';ctx.font='500 11px Roboto';ctx.textAlign='right';ctx.fillText(label,right-4,y-5);ctx.restore();}};}
+function hbarCfg(labels,sets,fmt){
+  return{type:'bar',data:{labels,datasets:sets.map(s=>({label:s.label,data:s.data,backgroundColor:s.color,borderRadius:2,barPercentage:.82,categoryPercentage:.72}))},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:180},interaction:{mode:'index',axis:'y',intersect:false},
+      plugins:{legend:legend(false),tooltip:{...TT,callbacks:{label:c=>' '+c.dataset.label+': '+fmt(c.parsed.x)}}},scales:axes(fmt,{horizontal:true})}};
+}
+function funnelCfg(stages){
+  const max=stages[0].value||1, cols=['#2f6ae0','#5a8cec','#8fb1f2','#b9cff7'];
+  return{type:'bar',data:{labels:stages.map(s=>s.label),datasets:[{data:stages.map(s=>[-s.value/2,s.value/2]),backgroundColor:stages.map((s,i)=>cols[i]),borderRadius:2,barPercentage:.92,categoryPercentage:.96}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:180},plugins:{legend:{display:false},tooltip:{enabled:false}},
+      scales:{x:{display:false,min:-max/2,max:max/2},y:{grid:{display:false},border:{display:false},ticks:{color:'#3c4043',font:{size:12.5,weight:'500'}}}}},
+    plugins:[{id:'fl',afterDatasetsDraw(ch){const ctx=ch.ctx,meta=ch.getDatasetMeta(0);ctx.save();ctx.font='500 12.5px Roboto';ctx.textAlign='center';ctx.textBaseline='middle';
+      meta.data.forEach((b,i)=>{const s=stages[i],w=Math.abs(b.x-b.base),txt=fC(s.value)+(i?'  ·  '+(s.value/stages[i-1].value*100).toFixed(1)+'%':'');
+        const tw=ctx.measureText(txt).width;
+        if(w>tw+16){ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(txt,(b.x+b.base)/2,b.y);}
+        else{ctx.fillStyle='#202124';ctx.textAlign='left';ctx.fillText(txt,Math.max(b.x,b.base)+8,b.y);}});ctx.restore();}}]};
+}
+function waterfallCfg(steps,fmt){
+  let run=0;const data=[],colors=[];
+  steps.forEach(s=>{if(s.t==='total'){data.push([0,s.v]);run=s.v;colors.push('#2f6ae0');}
+    else if(s.t==='up'){data.push([run,run+s.v]);run+=s.v;colors.push('#34a853');}
+    else{data.push([run-s.v,run]);run-=s.v;colors.push('#ea4335');}});
+  return{type:'bar',data:{labels:steps.map(s=>s.l),datasets:[{data,backgroundColor:colors,borderRadius:2,maxBarThickness:64}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:180},layout:{padding:{top:16}},
+      plugins:{legend:{display:false},tooltip:{...TT,callbacks:{label:c=>{const s=steps[c.dataIndex];return' '+(s.t==='down'?'−':s.t==='up'?'+':'')+fmt(s.v);}}}},scales:axes(fmt)},
+    plugins:[{id:'wl',afterDatasetsDraw(ch){const ctx=ch.ctx,meta=ch.getDatasetMeta(0);ctx.save();ctx.font='500 11.5px Roboto';ctx.textAlign='center';ctx.fillStyle='#3c4043';
+      meta.data.forEach((b,i)=>{const s=steps[i];ctx.fillText((s.t==='down'?'−':s.t==='up'?'+':'')+fmt(s.v),b.x,Math.min(b.y,b.base)-5);});ctx.restore();}}]};
+}
+
+/* ---------- pages ---------- */
+const PAGES={overview:'Overview',revenue:'Revenue',donors:'Donors',sustainers:'Sustainers',acquisition:'Acquisition',data:'Data tables'};
+
+function pgOverview(C,P,cur,off){
+  let h=secHead('Key metrics',"Steve Mulder's donor and sustainer KPIs");
+  h+=`<div class="grid g4">${sc('revenue',C,P,'xl',{cur})}${sc('donors',C,P,'xl',{cur})}${sc('sustRev',C,P,'xl',{cur})}${sc('sustainers',C,P,'xl',{cur,cap:'Active at end of selected dates'})}</div></div>`;
+  h+=secHead('From contact to sustainer',"Mulder's funnel: the people we can reach, the share who give, and the share who give automatically");
+  h+=`<div class="grid g3">${card('ov-funnel','Known audience → donors → sustainers','Percent = share of the step above',NOTE.funnel,{span:2,h:196})}
+      <div class="stack">${sc('subToDonor',C,P,'md',{cap:'Donors ÷ known audience'})}${sc('sustPct',C,P,'md',{cap:'Sustainers ÷ donors'})}</div></div></div>`;
+  h+=secHead('Trends','Selected dates against the comparison period. Hover a chart for optional metrics.');
+  h+=`<div class="grid g3">${card('ov-rev','Donation revenue','',NOTE.tsOpt,{optional:['sustRev','majorRev']})}${card('ov-don','Donors','',NOTE.tsOpt,{optional:['newDonors','recaptured']})}${card('ov-sus','Sustainers','Active at end of each period',NOTE.tsOpt,{optional:['newS']})}</div></div>`;
+  addChart('ov-funnel',()=>funnelCfg([{label:'Known audience',value:C.known},{label:'Donors',value:C.donors},{label:'Sustainers',value:C.sustainers}]));
+  addChart('ov-rev',()=>tsCfg('ov-rev','revenue',cur,off));
+  addChart('ov-don',()=>tsCfg('ov-don','donors',cur,off));
+  addChart('ov-sus',()=>tsCfg('ov-sus','sustainers',cur,off,{zero:false}));
+  return h;
+}
+
+function pgRevenue(C,P,cur,off){
+  let h=secHead('Revenue','Mulder KPIs first, then what drove them');
+  h+=`<div class="grid g4">${sc('revenue',C,P,'xl',{cur})}${sc('sustRev',C,P,'xl',{cur})}${sc('avgGift',C,P,'md',{cap:'Revenue ÷ gifts'})}${sc('conc',C,P,'md',{cap:'Threshold (top 1% or 10%) to confirm'})}</div></div>`;
+  h+=secHead('By fundraising channel','Channels are the seven budget groupings; drill down for the budget descriptions beneath them');
+  h+=`<div class="grid g3">${card('rv-stack','Revenue by channel',null,NOTE.stack,{span:2,h:250})}${card('rv-mix','Revenue mix','Share of revenue by channel',NOTE.mix,{h:250})}</div>`;
+  h+=`<div class="grid g3" style="margin-top:16px">${card('rv-drill',DRILL['rv-drill']?'Revenue by budget description':'Revenue by channel',DRILL['rv-drill']?'Drilled down · top 15':'vs comparison period · drill down for budget descriptions',NOTE.drill,{drill:true,h:300})}
+      ${card('rv-fc','Actual vs forecast','Use the Channel filter for a single budget line',NOTE.combo,{h:300})}
+      ${card('rv-bullet','Revenue against forecast','Selected dates',NOTE.bullet,{html:bulletHTML(C)})}</div></div>`;
+  h+=secHead('Gift types and program value','');
+  h+=`<div class="grid g3">
+      <div class="bundle"><div class="bundle-t">Major gifts</div><div class="grid g2">${sc('majorN',C,P,'md',{label:'Donors'})}${sc('majorRev',C,P,'md',{label:'Revenue'})}</div><div class="bn">${NOTE.rect}</div></div>
+      <div class="bundle"><div class="bundle-t">Vehicle donations</div><div class="grid g2">${sc('vehicleN',C,P,'md',{label:'Donations'})}${sc('vehicleRev',C,P,'md',{label:'Revenue'})}</div><div class="bn">${NOTE.rect}</div></div>
+      <div class="bundle"><div class="bundle-t">Value and efficiency</div><div class="grid g2">${sc('ltv',C,P,'md',{label:'Donor lifetime value'})}${sc('cpdr',C,P,'md',{label:'Cost per $ raised'})}</div><div class="bn">${NOTE.rect}</div></div></div></div>`;
+  const max=Math.max(...CH.map(c=>C.rev[c.key]||0));
+  const rows=CH.filter(c=>C.rev[c.key]||(P&&P.rev[c.key])).sort((x,y)=>C.rev[y.key]-C.rev[x.key]).map(c=>({cells:[c.label,barCell(C.rev[c.key],max,fM),fM(P?P.rev[c.key]:null),pctCell(C.rev[c.key],P?P.rev[c.key]:null),fP(C.total?C.rev[c.key]/C.total:null)]}));
+  h+=secHead('Revenue detail','Raw numbers behind the charts above');
+  h+=`<div class="card">${table([{h:'Channel'},{h:'Revenue',r:1},{h:'Comparison',r:1},{h:'% change',r:1},{h:'Share',r:1}],rows)}<div class="bn">${NOTE.table}</div></div></div>`;
+
+  addChart('rv-stack',()=>{const bs=buckets(cur.a,cur.b);const rs=bs.map(x=>compute(x.a,x.b,F.page));
+    return{type:'bar',data:{labels:bs.map(x=>x.label),datasets:CH.map(c=>({label:c.label,data:rs.map(r=>r.rev[c.key]),backgroundColor:c.color,maxBarThickness:70}))},
+      options:{responsive:true,maintainAspectRatio:false,animation:{duration:180},interaction:{mode:'index',intersect:false},plugins:{legend:legend(false),tooltip:{...TT,callbacks:{label:c=>' '+c.dataset.label+': '+fM(c.parsed.y)}}},scales:axes(fM,{stacked:true})}};});
+  addChart('rv-mix',()=>{const tc=C.total||1,tp=(P&&P.total)||1;
+    return{type:'bar',data:{labels:['Selected dates','Comparison'],datasets:CH.map(c=>({label:c.label,data:[C.rev[c.key]/tc,P?P.rev[c.key]/tp:0],backgroundColor:c.color,barPercentage:.7}))},
+      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:{duration:180},plugins:{legend:{...legend(false),position:'bottom'},tooltip:{...TT,callbacks:{label:c=>' '+c.dataset.label+': '+fP(c.parsed.x)}}},scales:axes(fP,{horizontal:true,stacked:true,max:1})}};});
+  addChart('rv-drill',()=>{
+    if(!DRILL['rv-drill']){const cs=CH.filter(c=>C.rev[c.key]||(P&&P.rev[c.key])).sort((x,y)=>C.rev[y.key]-C.rev[x.key]);
+      return hbarCfg(cs.map(c=>c.label),[{label:'Selected dates',data:cs.map(c=>C.rev[c.key]),color:'#2f6ae0'},{label:'Comparison period',data:cs.map(c=>P?P.rev[c.key]:0),color:'#c5cad1'}],fM);}
+    const bd=[];CH.forEach(c=>{const bc=bdRev(c,cur.a,cur.b,F.page),bp=bdRev(c,cur.a-off,cur.b-off,F.page);c.bds.forEach(([n])=>bd.push({n,c:bc[n],p:bp[n]}));});
+    const top=bd.filter(x=>x.c||x.p).sort((x,y)=>y.c-x.c).slice(0,15);
+    return hbarCfg(top.map(x=>x.n),[{label:'Selected dates',data:top.map(x=>x.c),color:'#2f6ae0'},{label:'Comparison period',data:top.map(x=>x.p),color:'#c5cad1'}],fM);});
+  addChart('rv-fc',()=>{const bs=buckets(cur.a,cur.b);const rs=bs.map(x=>compute(x.a,x.b,F.page));
+    return{type:'bar',data:{labels:bs.map(x=>x.label),datasets:[
+      {type:'line',label:'Forecast',data:rs.map(r=>r.fcTotal),borderColor:'#e8710a',backgroundColor:'#fff',borderWidth:2.5,pointRadius:3.5,pointBorderWidth:2,tension:0,order:1},
+      {type:'bar',label:'Actual',data:rs.map(r=>r.total),backgroundColor:'#8ab4f8',maxBarThickness:60,order:2}]},
+      options:{responsive:true,maintainAspectRatio:false,animation:{duration:180},interaction:{mode:'index',intersect:false},plugins:{legend:legend(false),tooltip:{...TT,callbacks:{label:c=>' '+c.dataset.label+': '+fM(c.parsed.y)}}},scales:axes(fM)}};});
+  return h;
+}
+function bulletHTML(C){
+  const act=C.total,tgt=C.fcTotal||1,max=Math.max(act,tgt*1.2)*1.05,pc=v=>Math.min(100,v/max*100);
+  return`<div class="bullet"><div class="bl-track">
+    <div class="bl-band" style="width:${pc(tgt*1.2)}%;background:#eef0f2"></div>
+    <div class="bl-band" style="width:${pc(tgt)}%;background:#dfe2e6"></div>
+    <div class="bl-band" style="width:${pc(tgt*.8)}%;background:#cfd3d8"></div>
+    <div class="bl-bar" style="width:${pc(act)}%"></div><div class="bl-tgt" style="left:${pc(tgt)}%"></div></div>
+    <div class="bl-ax"><span>$0</span><span>${fM(max/2)}</span><span>${fM(max)}</span></div>
+    <div class="bl-num"><div>Actual<b>${fM(act)}</b></div><div>Forecast<b>${fM(tgt)}</b></div><div>Of forecast<b>${fP(act/tgt)}</b></div></div>
+    <div class="bl-key"><span><i style="background:var(--cur)"></i>Actual</span><span><i style="background:#202124;width:3px"></i>Forecast</span><span><i style="background:#cfd3d8"></i>80% · 100% · 120%</span></div></div>`;
+}
+
+function pgDonors(C,P,cur,off){
+  let h=`<div class="pctl">${ddCtl('age','Age',OPTS.age,'page')}${ddCtl('gender','Gender',OPTS.gender,'page')}</div>`;
+  h+=secHead('Donors',"Mulder KPI first, then where donors came from");
+  h+=`<div class="grid g4">${sc('donors',C,P,'xl',{cur})}${sc('newDonors',C,P,'md',{cap:'First gift ever'})}${sc('recaptured',C,P,'md',{cap:'Back after a lapse'})}${sc('secondYear',C,P,'md',{cap:'Gave again in their second year'})}</div>`;
+  h+=`<div class="bundle" style="margin-top:16px"><div class="bundle-t">Retention</div><div class="grid g3">${sc('secondYearRate',C,P,'md',{cap:'Of donors who were new one year earlier'})}${sc('multiyear',C,P,'md',{cap:'Of donors with 2+ years of giving'})}${sc('recapRate',C,P,'md',{cap:'Of the lapsed donor pool'})}</div><div class="bn">${NOTE.rect}</div></div></div>`;
+  h+=secHead('How the donor count changed','From the comparison period to the selected dates');
+  h+=`<div class="grid g3">${card('dn-bridge','Donor bridge','Comparison period → selected dates',NOTE.wf,{span:2,h:280})}${card('dn-dma','Donors by DMA','',NOTE.hbar,{h:280})}</div>`;
+  h+=`<div style="margin-top:16px">${card('dn-ts','Donors over time','Hover for optional metrics: new and recaptured donors',NOTE.tsOpt,{optional:['newDonors','recaptured','secondYear'],h:230})}</div></div>`;
+  const rows=DMA.map((d,i)=>{const save=F.dma;F.dma=String(i);const c=compute(cur.a,cur.b,'donors'),p=compute(cur.a-off,cur.b-off,'donors');F.dma=save;return{d:d[0],c,p};})
+    .filter(x=>F.dma==='all'||x.d===DMA[+F.dma][0]);
+  const max=Math.max(...rows.map(x=>x.c.donors));
+  h+=secHead('Donor detail by DMA','DMA assigned from donor ZIP code');
+  h+=`<div class="card">${table([{h:'DMA'},{h:'Donors',r:1},{h:'Comparison',r:1},{h:'% change',r:1},{h:'New donors',r:1},{h:'Revenue',r:1},{h:'Revenue per donor',r:1}],
+      rows.map(x=>({cells:[x.d,barCell(x.c.donors,max,fC),fC(x.p?x.p.donors:null),pctCell(x.c.donors,x.p?x.p.donors:null),fC(x.c.newDonors),fM(x.c.total),f$0(x.c.donors?x.c.total/x.c.donors:null)]})))}<div class="bn">${NOTE.table}</div></div></div>`;
+  addChart('dn-bridge',()=>{const D=C.donors,Cp=P?P.donors:0;
+    // A donor missing from a full prior year is "recaptured", so "other returning" is near zero
+    // for year-long windows and larger for short ones (gave earlier, just not in the comparison window).
+    let other=D*((cur.b-cur.a+1)>=12?.02:.12), kept=D-C.newDonors-C.recaptured-other;
+    if(kept>Cp){other+=kept-Cp;kept=Cp;} if(kept<0){other=Math.max(0,other+kept);kept=0;}
+    return waterfallCfg([{l:'Comparison period',v:Cp,t:'total'},{l:"Didn't give again",v:Cp-kept,t:'down'},{l:'New',v:C.newDonors,t:'up'},{l:'Recaptured',v:C.recaptured,t:'up'},{l:'Other returning',v:other,t:'up'},{l:'Selected dates',v:D,t:'total'}],fC);});
+  addChart('dn-dma',()=>{const top=rows.slice().sort((x,y)=>y.c.donors-x.c.donors);
+    return hbarCfg(top.map(x=>x.d.replace('Grand Rapids-Kalamazoo-Battle Creek','Grand Rapids-Kzoo-BC')),[{label:'Selected dates',data:top.map(x=>x.c.donors),color:'#2f6ae0'},{label:'Comparison period',data:top.map(x=>x.p?x.p.donors:0),color:'#c5cad1'}],fC);});
+  addChart('dn-ts',()=>tsCfg('dn-ts','donors',cur,off));
+  return h;
+}
+
+function pgSustainers(C,P,cur,off){
+  let h=secHead('Sustainers',"Mulder KPIs first, then the health of the program");
+  h+=`<div class="grid g4">${sc('sustainers',C,P,'xl',{cur,cap:'Active at end of selected dates'})}${sc('sustRev',C,P,'xl',{cur})}<div class="stack" style="grid-column:span 2">${sc('sustPct',C,P,'md',{cap:'Sustainers ÷ donors'})}${sc('newS',C,P,'md',{label:'New sustainers'})}</div></div>`;
+  h+=`<div class="bundle" style="margin-top:16px"><div class="bundle-t">Retention and payment health</div><div class="grid g4">${sc('ret13n',C,P,'md',{cap:'Still giving 13 months on, at end of selected dates'})}${sc('ret13d',C,P,'md',{cap:'Dollars still giving 13 months on'})}${sc('decline',C,P,'md',{cap:'Failed recurring charges ÷ attempted'})}${sc('volShare',C,P,'md',{cap:'Cancelled ÷ all losses (rest are failed payments)'})}</div><div class="bn">${NOTE.rect}</div></div></div>`;
+  h+=secHead('How the sustainer count changed','Start of the selected dates to the end');
+  h+=`<div class="grid g3">${card('su-bridge','Sustainer bridge','',NOTE.wf,{span:2,h:270})}${card('su-gift','Gift changes','Upgrades and downgrades don’t change the count',NOTE.hbar,{h:270})}</div>`;
+  h+=`<div class="grid g3" style="margin-top:16px">${card('su-move','Sustainers joining and leaving','',NOTE.cluster,{span:2,h:240})}${card('su-why','Why sustainers left','Share of losses',NOTE.pct100,{h:240})}</div>`;
+  h+=`<div class="grid g2" style="margin-top:16px">${card('su-ret','Sustainer retention','Hover for optional metric: retention by dollars',NOTE.tsOpt,{optional:['ret13d'],h:220})}${card('su-dec','Decline rate','Failed recurring charges',NOTE.ref,{h:220})}</div></div>`;
+  const bs=buckets(cur.a,cur.b);
+  const rows=bs.map(x=>{const r=compute(x.a,x.b,F.page);return{cells:[x.label,fC(r.startS),fC(r.newS),fC(r.up),fC(r.down),fC(r.cancel),fC(r.bad),fC(r.endS),fP(r.decline)]};});
+  h+=secHead('Sustainer movement detail','One row per period in View by');
+  h+=`<div class="card">${table([{h:'Period'},{h:'Start',r:1},{h:'New',r:1},{h:'Upgrades',r:1},{h:'Downgrades',r:1},{h:'Cancelled',r:1},{h:'Bad account',r:1},{h:'End',r:1},{h:'Decline rate',r:1}],rows,{sortCol:0})}<div class="bn">${NOTE.table}</div></div></div>`;
+  addChart('su-bridge',()=>waterfallCfg([{l:'Start',v:C.startS,t:'total'},{l:'New',v:C.newS,t:'up'},{l:'Cancelled',v:C.cancel,t:'down'},{l:'Bad account',v:C.bad,t:'down'},{l:'End',v:C.endS,t:'total'}],fC));
+  addChart('su-gift',()=>hbarCfg(['Upgrades','Downgrades'],[{label:'Selected dates',data:[C.up,C.down],color:'#2f6ae0'},{label:'Comparison period',data:[P?P.up:0,P?P.down:0],color:'#c5cad1'}],fC));
+  addChart('su-move',()=>{const rs=bs.map(x=>compute(x.a,x.b,F.page));
+    return{type:'bar',data:{labels:bs.map(x=>x.label),datasets:[{label:'New',data:rs.map(r=>r.newS),backgroundColor:'#2f6ae0'},{label:'Cancelled',data:rs.map(r=>r.cancel),backgroundColor:'#ea4335'},{label:'Bad account',data:rs.map(r=>r.bad),backgroundColor:'#f6aea9'}]},
+      options:{responsive:true,maintainAspectRatio:false,animation:{duration:180},interaction:{mode:'index',intersect:false},plugins:{legend:legend(false),tooltip:{...TT,callbacks:{label:c=>' '+c.dataset.label+': '+fC(c.parsed.y)}}},scales:axes(fC)}};});
+  addChart('su-why',()=>{const rs=bs.map(x=>compute(x.a,x.b,F.page));
+    return{type:'bar',data:{labels:bs.map(x=>x.label),datasets:[{label:'Cancelled (chose to leave)',data:rs.map(r=>r.cancel/(r.cancel+r.bad||1)),backgroundColor:'#ea4335'},{label:'Failed payment',data:rs.map(r=>r.bad/(r.cancel+r.bad||1)),backgroundColor:'#f6aea9'}]},
+      options:{responsive:true,maintainAspectRatio:false,animation:{duration:180},plugins:{legend:legend(false),tooltip:{...TT,callbacks:{label:c=>' '+c.dataset.label+': '+fP(c.parsed.y)}}},scales:axes(fP,{stacked:true,max:1})}};});
+  addChart('su-ret',()=>tsCfg('su-ret','ret13n',cur,off,{zero:false}));
+  addChart('su-dec',()=>tsCfg('su-dec','decline',cur,off,{ref:.04,refLabel:'Target 4.0%'}));
+  return h;
+}
+
+function pgAcquisition(C,P,cur,off){
+  let h=`<div class="pctl">${ddCtl('acq','Acquisition channel',OPTS.acq,'page')}</div>`;
+  h+=secHead('Acquisition and conversion',"Mulder's Known audience first, then how contacts become donors");
+  h+=`<div class="grid g4">${sc('known',C,P,'xl',{cur,cap:'At end of selected dates'})}${sc('subToDonor',C,P,'md',{cap:'Donors ÷ known audience'})}${sc('newSustRate',C,P,'md',{cap:'New donors who started as sustainers'})}${sc('formConv',C,P,'md',{cap:'Completed gifts ÷ donation page views'})}</div></div>`;
+  h+=secHead('Where contacts come from, and how the form converts','');
+  h+=`<div class="grid g3">${card('ac-ch','Known audience by acquisition channel','',NOTE.hbar,{h:260})}${card('ac-funnel','Donation form','Percent = share of the step above',NOTE.funnel,{h:260})}${card('ac-conv','Donation form conversion','',NOTE.ts,{h:260})}</div>`;
+  h+=`<div style="margin-top:16px">${card('ac-known','Known audience over time','At the end of each period · hover for optional metric: newsletter subscribers',NOTE.tsOpt,{optional:['subs'],h:220})}</div></div>`;
+  const chs=ACQ.map((a,i)=>({n:a[0],c:C.known*(F.acq==='all'?a[1]:1),p:P?P.known*(F.acq==='all'?a[1]:1):null})).filter((x,i)=>F.acq==='all'||String(i)===F.acq);
+  const max=Math.max(...chs.map(x=>x.c));
+  h+=secHead('Known audience detail','Acquisition channel is where each contact’s details first came from');
+  h+=`<div class="card">${table([{h:'Acquisition channel'},{h:'Known contacts',r:1},{h:'Comparison',r:1},{h:'% change',r:1},{h:'Share',r:1}],chs.map(x=>({cells:[x.n,barCell(x.c,max,fC),fC(x.p),pctCell(x.c,x.p),fP(C.known?x.c/C.known:null)]})))}<div class="bn">${NOTE.table}</div></div></div>`;
+  addChart('ac-ch',()=>hbarCfg(chs.map(x=>x.n),[{label:'Selected dates',data:chs.map(x=>x.c),color:'#2f6ae0'},{label:'Comparison period',data:chs.map(x=>x.p||0),color:'#c5cad1'}],fC));
+  addChart('ac-funnel',()=>funnelCfg([{label:'Page views',value:C.views},{label:'Form starts',value:C.starts},{label:'Completed gifts',value:C.completes}]));
+  addChart('ac-conv',()=>tsCfg('ac-conv','formConv',cur,off,{zero:false}));
+  addChart('ac-known',()=>tsCfg('ac-known','known',cur,off,{zero:false}));
+  return h;
+}
+
+function pgData(C,P,cur,off){
+  const bs=buckets(cur.a,cur.b), rs=bs.map(x=>compute(x.a,x.b,F.page));
+  let mx=0;CH.forEach(c=>rs.forEach(r=>{mx=Math.max(mx,r.rev[c.key]||0);}));
+  const heat=v=>`background:rgba(47,106,224,${(v/(mx||1)*.55).toFixed(3)})`;
+  let h=secHead('Revenue by channel and budget description','Pivot table · expand a channel to see its budget descriptions');
+  h+=`<div class="card"><div class="tblwrap"><table class="tbl"><thead><tr><th>Channel / budget description</th>${bs.map(b=>`<th class="r">${b.label}</th>`).join('')}<th class="r">Total</th></tr></thead><tbody>`;
+  CH.forEach(c=>{
+    const tot=rs.reduce((s,r)=>s+(r.rev[c.key]||0),0);if(!tot)return;
+    const open=EXP.has(c.key);
+    h+=`<tr><td class="nm"><span class="exp" data-act="exp" data-id="${c.key}">${open?'−':'+'}</span>${c.label}</td>${rs.map(r=>`<td class="r" style="${heat(r.rev[c.key]||0)}">${fM(r.rev[c.key])}</td>`).join('')}<td class="r"><b>${fM(tot)}</b></td></tr>`;
+    if(open){const per=bs.map(x=>bdRev(c,x.a,x.b,F.page));c.bds.forEach(([n])=>{const t=per.reduce((s,p)=>s+p[n],0);if(!t)return;h+=`<tr class="sub"><td class="nm" style="padding-left:34px">${n}</td>${per.map(p=>`<td class="r">${fM(p[n])}</td>`).join('')}<td class="r">${fM(t)}</td></tr>`;});}
+  });
+  h+=`</tbody></table></div><div class="bn">${NOTE.pivot}</div></div></div>`;
+  h+=secHead('Summary by period','Every headline metric, one row per period in View by, with its comparison');
+  const rows=bs.map((x,i)=>{const r=rs[i],p=compute(x.a-off,x.b-off,F.page);
+    return{cells:[x.label,fM(r.total),fM(p?p.total:null),pctCell(r.total,p?p.total:null),fC(r.donors),fC(p?p.donors:null),pctCell(r.donors,p?p.donors:null),fC(r.sustainers),fC(r.newDonors),fP(r.decline)]};});
+  h+=`<div class="card">${table([{h:'Period'},{h:'Revenue',r:1},{h:'Comparison',r:1},{h:'% change',r:1},{h:'Donors',r:1},{h:'Comparison',r:1},{h:'% change',r:1},{h:'Sustainers',r:1},{h:'New donors',r:1},{h:'Decline rate',r:1}],rows,{sortCol:0})}<div class="bn">${NOTE.table} · export from the chart header</div></div></div>`;
+  return h;
+}
+
+/* ---------- controls ---------- */
+function ddCtl(key,label,opts,scope){
+  const sel=opts.find(o=>o.v===F[key])||opts[0], id='dd-'+key;
+  const note=key==='compare'?'Drop-down list → report parameter compare_to (passed to the BigQuery query)':key==='view'?'Dimension control: Month / Fiscal quarter / Fiscal year':scope==='page'?'Drop-down list (page-level)':'Drop-down list (report-level)';
+  return`<div class="ctl${key==='compare'?' param':''}${OPEN===id?' open':''}${scope==='right'?' right':''}" data-id="${id}" title="${note}">
+    <span><span class="k">${label}</span> &nbsp;<span class="v">${sel.l}</span></span><span class="car">▼</span>
+    <div class="menu">${key==='compare'?'<div class="mhead">Report parameter. Every scorecard chip and comparison line follows it.</div>':''}${opts.map(o=>`<div class="it${o.v===F[key]?' sel':''}" data-set="${key}|${o.v}">${o.l}${o.hint?`<span class="hint">${o.hint}</span>`:''}</div>`).join('')}</div></div>`;
+}
+function giftCtl(){
+  const id='dd-gift', n=F.gift.size, txt=n===GIFT.length?'All':n===0?'None':GIFT.filter(g=>F.gift.has(g[0])).map(g=>g[1]).join(', ');
+  return`<div class="ctl${OPEN===id?' open':''}" data-id="${id}" title="Drop-down list, multi-select (report-level)">
+    <span><span class="k">Gift type</span> &nbsp;<span class="v">${txt.length>26?n+' of '+GIFT.length:txt}</span></span><span class="car">▼</span>
+    <div class="menu"><div class="mhead">Untick a type to exclude it</div>${GIFT.map(g=>`<div class="it${F.gift.has(g[0])?' sel':''}" data-gift="${g[0]}"><span class="cb">${F.gift.has(g[0])?'✓':''}</span>${g[1]}</div>`).join('')}</div></div>`;
+}
+function dateCtl(){
+  const r=curRange(), id='dd-range';
+  return`<div class="ctl date${OPEN===id?' open':''}" data-id="${id}" title="Date range control (report-level)"><span class="v">${r.label}</span><span class="car">▼</span>
+    <div class="menu"><div class="mhead">In Data Studio this is the calendar picker. These are shortcuts for the mockup.</div>${RANGES.map(x=>`<div class="it${x.key===F.range?' sel':''}" data-set="range|${x.key}">${x.label}<span class="hint">${x.hint}</span></div>`).join('')}</div></div>`;
+}
+function renderControls(){
+  document.getElementById('hctl').innerHTML=dateCtl()+ddCtl('compare','Compare to',OPTS.compare,'right');
+  document.getElementById('frow').innerHTML=
+    ddCtl('view','View by',OPTS.view)+ddCtl('status','Donor status',OPTS.status)+giftCtl()+ddCtl('channel','Channel',OPTS.channel)+ddCtl('dma','DMA',OPTS.dma)+ddCtl('npr','NPR donors',OPTS.npr);
+}
+function renderTabs(){
+  document.getElementById('tabs').innerHTML=Object.keys(PAGES).map(k=>`<button data-page="${k}" class="${F.page===k?'on':''}">${PAGES[k]}</button>`).join('');
+}
+function renderFoot(){
+  document.getElementById('foot').innerHTML='<b>Definitions</b> · Revenue is net of adjustments. Donors are unique people who gave during the selected dates. Sustainers have an active recurring gift at the end of the selected dates. Known audience is unique people with a valid email or mailing address across Allegiance, Mailchimp and Eventbrite. DMA is assigned from donor ZIP code. Legacy TV (Affiliation 2) is excluded in the data source. Comparison follows the Compare to control.';
+}
+
+/* ---------- render loop ---------- */
+function renderPage(){
+  destroyCharts();
+  const cur=curRange(), off=offsetFor(cur);
+  const C=compute(cur.a,cur.b,F.page), P=compute(cur.a-off,cur.b-off,F.page);
+  const fn={overview:pgOverview,revenue:pgRevenue,donors:pgDonors,sustainers:pgSustainers,acquisition:pgAcquisition,data:pgData}[F.page];
+  document.getElementById('page').innerHTML=fn(C,P,cur,off);
+  buildCharts();
+}
+function renderAll(){renderControls();renderTabs();renderPage();}
+
+document.addEventListener('click',e=>{
+  const t=e.target;
+  const tab=t.closest('[data-page]');
+  if(tab){F.page=tab.dataset.page;OPEN=null;renderAll();window.scrollTo({top:0});return;}
+  const set=t.closest('[data-set]');
+  if(set){const[k,v]=set.dataset.set.split('|');F[k]=v;OPEN=null;renderAll();return;}
+  const gift=t.closest('[data-gift]');
+  if(gift){const g=gift.dataset.gift;F.gift.has(g)?F.gift.delete(g):F.gift.add(g);renderAll();return;}
+  const opt=t.closest('[data-opt]');
+  if(opt){const[id,k]=opt.dataset.opt.split('|');OPT[id]=OPT[id]||new Set();OPT[id].has(k)?OPT[id].delete(k):OPT[id].add(k);renderPage();return;}
+  const act=t.closest('[data-act]');
+  if(act){const a=act.dataset.act,id=act.dataset.id;
+    if(a==='opt'){OPEN=OPEN==='opt-'+id?null:'opt-'+id;renderPage();return;}
+    if(a==='drill'){DRILL[id]=!DRILL[id];OPEN=null;renderPage();return;}
+    if(a==='exp'){EXP.has(id)?EXP.delete(id):EXP.add(id);renderPage();return;}}
+  const ctl=t.closest('.ctl');
+  if(ctl&&!t.closest('.menu')){OPEN=OPEN===ctl.dataset.id?null:ctl.dataset.id;document.querySelectorAll('.ctl').forEach(c=>c.classList.toggle('open',c.dataset.id===OPEN));return;}
+  if(t.closest('.menu')||t.closest('.omenu'))return;
+  if(OPEN){const wasOpt=OPEN.startsWith('opt-');OPEN=null;if(wasOpt)renderPage();else document.querySelectorAll('.ctl.open').forEach(c=>c.classList.remove('open'));}
+});
+const nt=document.getElementById('notesToggle');
+const toggleNotes=()=>{document.body.classList.toggle('notes');nt.setAttribute('aria-checked',document.body.classList.contains('notes'));};
+nt.addEventListener('click',toggleNotes);
+nt.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleNotes();}});
+
+renderFoot();
+renderAll();
+</script>
+</body>
+</html>
